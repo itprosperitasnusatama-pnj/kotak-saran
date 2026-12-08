@@ -8,7 +8,6 @@
   const API = String(cfg.apiUrl || '').replace(/\/+$/, '');
   const SCRIPT = String(cfg.scriptUrl || '').trim();
   const TIMEOUT = Number(cfg.timeoutMs) || 45000;
-  const PERUSAHAAN = 'PNJ';
   let sending = false;
 
   function note(kind, text) {
@@ -78,7 +77,8 @@
     if (saran.length < 10) { setErr('saran', 'Tulis kritik atau saran Anda (minimal 10 karakter).'); gagal = true; }
     if (gagal) { document.querySelector('.field.invalid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
 
-    const data = { perusahaan: PERUSAHAAN, nama, saran, situs: $('situs').value };
+    // perusahaan tetap dikirim agar cocok dengan Apps Script/server versi lama
+    const data = { perusahaan: 'PNJ', nama, saran, situs: $('situs').value };
     if (nama) data.perangkat = infoPerangkat();
     sending = true;
     const btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Mengirim…';

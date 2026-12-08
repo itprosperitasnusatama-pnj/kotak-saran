@@ -2,7 +2,7 @@
 
 Live: https://itprosperitasnusatama-pnj.github.io/kotak-saran/ · Admin (mode server): `admin.html` · Poster: `qr.html`
 
-Pengganti Google Form "Kotak Saran" lama (poster bitly.ws/BxmT). Karyawan PNJ mengirim kritik & saran dari HP, boleh anonim.
+Pengganti Google Form "Kotak Saran" lama (poster bitly.ws/BxmT). Pengunjung PT PNJ mengirim kritik & saran dari HP, boleh anonim.
 Admin membaca di Google Sheet (atau `admin.html` pada mode server).
 
 ## Isi folder
@@ -12,11 +12,9 @@ Admin membaca di Google Sheet (atau `admin.html` pada mode server).
 | `server/` | `server.js` (Node 22.13+, tanpa npm), `pasang-server.ps1`, `config.contoh.json` |
 | `qr/` | Poster QR siap cetak (A5 lanskap) |
 
-## Isian form (versi sederhana, khusus PT PNJ)
-Nama (opsional, kosong = anonim) dan Kritik & Saran (wajib, min. 10 karakter). Perusahaan otomatis `PNJ`.
-Kolom Divisi/Kategori/Foto di Sheet dibiarkan kosong (boleh disembunyikan).
-
-**Anonim:** bila nama kosong, nama dan perangkat tidak disimpan.
+## Isian form (untuk semua pengunjung PT PNJ)
+Nama (opsional, kosong = anonim) dan Kritik & Saran (wajib, min. 10 karakter).
+Kolom Sheet: Kode, Waktu Kirim, Nama, Kritik & Saran, Status, Tanggapan, Waktu Tanggapan, Perangkat.
 
 ## Tahap sekarang: GitHub + Google Sheet (tanpa server)
 1. Buat repo publik `kotak-saran`, isi dengan file halaman di akar repo, Settings > Pages > Deploy from branch `main` / root.
@@ -24,7 +22,7 @@ Kolom Divisi/Kategori/Foto di Sheet dibiarkan kosong (boleh disembunyikan).
 3. Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) > salin URL `…/exec` ke `config.js` -> `scriptUrl`.
 4. Di editor Apps Script, pilih `pasangPemicu` > Run (sekali), supaya Waktu Tanggapan terisi otomatis.
 5. Admin membaca saran langsung di Google Sheet, mengisi kolom **Status** dan **Tanggapan**. 
-   Foto masuk folder Drive "Kotak Saran - Foto". `admin.html` hanya untuk mode server.
+   `admin.html` hanya untuk mode server.
 
 ## Tahap berikutnya: server PNJ
 1. Isi `config.js` -> `apiUrl: 'https://kotak-saran.prosperitasnusatama.com/api'` (dipakai lebih dulu dari scriptUrl).
