@@ -9,7 +9,7 @@ Admin membaca di Google Sheet (atau `admin.html` pada mode server).
 | Folder | Isi |
 |---|---|
 | (akar repo) | Halaman untuk GitHub Pages: `index.html` (form + cek status), `admin.html`, `qr.html` (poster), `config.js` |
-| `server/` | `server.js` (Node 22.13+, tanpa npm), `pasang-server.ps1`, `config.contoh.json` |
+| `server/` | `server.js` (Node 22.13+, tanpa npm), `rekap-xlsx.js` (pembuat Excel), `pasang-server.ps1`, `config.contoh.json`, `logo-mark.png` |
 | `qr/` | Poster QR siap cetak (A5 lanskap) |
 
 ## Isian form (untuk semua pengunjung PT PNJ)
@@ -24,23 +24,27 @@ Kolom Sheet: Kode, Waktu Kirim, Nama, Kritik & Saran, Status, Tanggapan, Waktu T
 5. Admin membaca saran langsung di Google Sheet, mengisi kolom **Status** dan **Tanggapan**. 
    `admin.html` hanya untuk mode server.
 
-## Tahap berikutnya: server PNJ
-1. Isi `config.js` -> `apiUrl: 'https://kotak-saran.prosperitasnusatama.com/api'` (dipakai lebih dulu dari scriptUrl).
-2. **Server (SERVER PNJ):** salin folder `server/` ke `D:\IT-PNJ\kotak-saran\server`, lalu PowerShell (Administrator):
+## Tahap berikutnya: server PNJ (Windows Server)
+Server menyimpan kritik & saran di SQLite dan membuat **rekap Excel berwarna** (`Rekap-Kotak-Saran.xlsx`) otomatis setiap ada masukan baru atau tanggapan.
+
+1. **Server (SERVER PNJ):** pasang Node.js LTS 22.13+ bila belum. Salin folder `server/` ke `D:\IT-PNJ\kotak-saran\server`, lalu PowerShell (Administrator):
    ```
    cd D:\IT-PNJ\kotak-saran\server
-   powershell -ExecutionPolicy Bypass -File .\pasang-server.ps1 -Folder D:\IT-PNJ\kotak-saran\Data -Port 8091
+   powershell -ExecutionPolicy Bypass -File .\pasang-server.ps1 -Folder D:\IT-PNJ\kotak-saran\Data -Port 8091 -SalinanHR "D:\HR PNJ\Kotak Saran\Rekap-Kotak-Saran.xlsx"
    ```
-   Catat **token admin** yang muncul. Tambahkan `"salinanCsv": ["D:\\HR PNJ\\Kotak Saran\\Rekap-Kotak-Saran.csv"]` di `config.json` bila HR perlu salinan, lalu restart tugas "Server Kotak Saran".
-3. **Cloudflare Tunnel:** di Cloudflare Zero Trust > Networks > Tunnels > tunnel `form-materai` > Public Hostname > Add:
-   subdomain `kotak-saran`, domain `prosperitasnusatama.com`, service `http://localhost:8091`. Tidak perlu tunnel baru.
-4. Cek: https://kotak-saran.prosperitasnusatama.com/api/health harus menjawab `"ok":true`.
-5. **Poster:** buka `…/kotak-saran/qr.html`, pilih perusahaan, Cetak. Atau pakai file di `qr/`.
+   Catat **token admin** yang muncul. `-SalinanHR` boleh dihapus bila HR tidak perlu salinan.
+2. **Cloudflare Tunnel:** Cloudflare Zero Trust > Networks > Tunnels > tunnel `form-materai` > Public Hostname > Add:
+   subdomain `kotak-saran`, domain `prosperitasnusatama.com`, service `HTTP` `localhost:8091`. Tidak perlu tunnel baru.
+3. Cek: https://kotak-saran.prosperitasnusatama.com/api/health harus menjawab `"ok":true`.
+4. Isi `config.js` -> `apiUrl: 'https://kotak-saran.prosperitasnusatama.com/api'` (dipakai lebih dulu dari scriptUrl), push.
+5. Admin: buka `…/kotak-saran/admin.html`, masuk dengan token, isi Status + Tanggapan, tombol **Unduh Excel**.
 
 ## Data di server
-- `Data\kotak-saran.db` (SQLite), `Data\lampiran\KS-XXXXXX.jpg`, `Data\logs\`
-- `Data\Rekap-Kotak-Saran.csv` (+ salinan), selalu terbaru, buka di Excel.
+- `Data\kotak-saran.db` (SQLite) dan `Data\logs\`
+- `Data\Rekap-Kotak-Saran.xlsx` (+ salinan HR): sheet **Rekap Kritik & Saran** (logo, ringkasan, warna status, filter) dan **Per Bulan**.
+  File ditulis ulang oleh server, jadi ubah Status/Tanggapan lewat `admin.html`, bukan di Excel. Bila file sedang dibuka, server mencoba lagi tiap 30 detik.
+- Masukan anonim tidak menyimpan IP maupun perangkat.
 
 ## API
-`GET /api/health` · `POST /api/saran` · `GET /api/saran/status?kode=` · admin (header `X-Admin-Token`):
-`GET /api/admin/saran` · `POST /api/admin/saran/<kode>` · `GET /api/admin/foto/<kode>` · `GET /api/admin/saran.csv`
+`GET /api/health` · `POST /api/saran` `{nama?, saran}` · admin (header `X-Admin-Token`):
+`GET /api/admin/saran` · `POST /api/admin/saran/<kode>` `{status, tanggapan}` · `GET /api/admin/saran.xlsx`

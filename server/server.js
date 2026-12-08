@@ -4,22 +4,18 @@
  *
  * Menerima saran dari halaman Kotak Saran (GitHub Pages) lewat Cloudflare Tunnel dan menyimpannya di:
  *   - database SQLite   (dataDir\kotak-saran.db)
- *   - foto lampiran     (dataDir\lampiran\<kode>.jpg)
- *   - rekap CSV         (rekapCsv + salinanCsv, selalu terbaru, siap dibuka di Excel)
+ *   - rekap Excel       (rekapExcel + salinanExcel, .xlsx berwarna, selalu terbaru)
  *   - log harian        (dataDir\logs\server-YYYY-MM-DD.log)
  *
  * API:
  *   GET  /api/health                         cek hidup
- *   POST /api/saran                          { perusahaan, nama?, divisi?, kategori?, saran, foto?, perangkat? }  -> { kode }
- *                                            nama kosong = anonim
- *   GET  /api/saran/status?kode=KS-XXXXXX    status + tanggapan untuk pengirim (tanpa data pribadi)
+ *   POST /api/saran                          { nama?, saran, perangkat? }  -> { kode }   (nama kosong = anonim)
  *   GET  /api/admin/saran                    daftar semua saran           (header X-Admin-Token)
  *   POST /api/admin/saran/<kode>             { status, tanggapan }         (header X-Admin-Token)
- *   GET  /api/admin/foto/<kode>              foto lampiran                 (header X-Admin-Token)
- *   GET  /api/admin/saran.csv                ekspor CSV                    (header X-Admin-Token)
+ *   GET  /api/admin/saran.xlsx               unduh rekap Excel             (header X-Admin-Token)
  *   GET  /<halaman>                          halaman Kotak Saran diteruskan dari GitHub Pages (untuk domain sendiri)
  *
- * Kebutuhan: Node.js 22.13+ (modul bawaan node:sqlite). Tanpa paket npm.
+ * Kebutuhan: Node.js 22.13+ (modul bawaan node:sqlite). Tanpa paket npm (Excel dibuat oleh rekap-xlsx.js).
  * Jalankan: node server.js --config config.json [--verbose]
  */
 'use strict';
@@ -29,6 +25,7 @@ const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { buatXlsx } = require('./rekap-xlsx');
 
 // ---------- argumen & konfigurasi ----------
 const args = process.argv.slice(2);
@@ -46,8 +43,7 @@ if (args.includes('--help') || args.includes('-h')) {
 const VERBOSE = args.includes('--verbose');
 const CONFIG_PATH = path.resolve(argVal('--config') || path.join(__dirname, 'config.json'));
 
-const PERUSAHAAN = ['YGI', 'KSP', 'YMP', 'PNJ', 'KAPP', 'SJP', 'SMP', 'YBP', 'SBP', 'KBP', 'SKP', 'TKSKP', 'GTP', 'GBP', 'SAP', 'SRP', 'STP', 'UKP', 'GOGO'];
-const KATEGORI = ['Pekerjaan & Proses', 'Fasilitas & Lingkungan', 'K3 / Keselamatan', 'Kesejahteraan Karyawan', 'Pelayanan Pelanggan', 'Lainnya'];
+const PERUSAHAAN = 'PNJ';         // Kotak Saran khusus PT Prosperitas Nusatama Jaya
 const STATUS = ['Baru', 'Ditinjau', 'Ditindaklanjuti', 'Selesai', 'Tidak Dilanjutkan'];
 
 const DEFAULTS = {
@@ -55,13 +51,12 @@ const DEFAULTS = {
   port: 8091,                     // 8080 dipakai JBoss, 8090 dipakai Form Materai
   allowedOrigins: ['https://itprosperitasnusatama-pnj.github.io'],
   dataDir: './data',
-  rekapCsv: '',                   // kosong = <dataDir>\Rekap-Kotak-Saran.csv
-  salinanCsv: [],                 // salinan rekap ke folder lain, mis. ["D:\\HR PNJ\\Kotak Saran\\Rekap-Kotak-Saran.csv"]
-  csvSeparator: ';',              // Excel berbahasa Indonesia memakai ";"
+  rekapExcel: '',                 // kosong = <dataDir>\Rekap-Kotak-Saran.xlsx
+  salinanExcel: [],               // salinan rekap ke folder lain, mis. ["D:\\HR PNJ\\Kotak Saran\\Rekap-Kotak-Saran.xlsx"]
+  logo: './logo-mark.png',        // logo di pojok rekap Excel (PNG, warna asli). Kosong = tanpa logo
   adminToken: '',                 // wajib diisi (min. 16 karakter) untuk membuka halaman admin
   rateLimitPerMenit: 30,          // semua permintaan API per IP per menit
   kirimPerJam: 10,                // kiriman saran per IP per jam
-  maksFotoMb: 3,
   trustCloudflare: true,          // pakai header CF-Connecting-IP untuk IP asli
   simpanIpNonAnonim: true,        // saran bernama: simpan IP & perangkat. Saran anonim: TIDAK PERNAH disimpan.
   formUrl: 'https://itprosperitasnusatama-pnj.github.io/kotak-saran/',
@@ -81,14 +76,14 @@ function loadConfig() {
   const c = { ...DEFAULTS, ...raw };
   const base = path.dirname(CONFIG_PATH);
   c.dataDir = path.resolve(base, c.dataDir);
-  c.rekapCsv = c.rekapCsv ? path.resolve(base, c.rekapCsv) : path.join(c.dataDir, 'Rekap-Kotak-Saran.csv');
-  if (!Array.isArray(c.salinanCsv)) fatal('salinanCsv harus berupa daftar alamat file');
-  c.salinanCsv = c.salinanCsv.map((f) => path.resolve(base, String(f)));
+  c.rekapExcel = c.rekapExcel ? path.resolve(base, c.rekapExcel) : path.join(c.dataDir, 'Rekap-Kotak-Saran.xlsx');
+  if (!Array.isArray(c.salinanExcel)) fatal('salinanExcel harus berupa daftar alamat file');
+  c.salinanExcel = c.salinanExcel.map((f) => path.resolve(base, String(f)));
+  for (const f of [c.rekapExcel, ...c.salinanExcel]) if (!/\.xlsx$/i.test(f)) fatal(`File rekap harus berakhiran .xlsx: ${f}`);
+  c.logo = c.logo ? path.resolve(__dirname, String(c.logo)) : '';
   if (!Number.isInteger(c.port) || c.port < 1 || c.port > 65535) fatal('port harus angka 1-65535');
   if (!Array.isArray(c.allowedOrigins) || !c.allowedOrigins.length) fatal('allowedOrigins wajib berisi minimal satu alamat');
-  if (![',', ';', '\t'].includes(c.csvSeparator)) fatal('csvSeparator harus "," ";" atau "\\t"');
   if (c.adminToken && String(c.adminToken).length < 16) fatal('adminToken minimal 16 karakter');
-  if (!(Number(c.maksFotoMb) > 0 && Number(c.maksFotoMb) <= 10)) fatal('maksFotoMb harus antara 0 dan 10');
   if (!Number.isInteger(c.kirimPerJam) || c.kirimPerJam < 1) fatal('kirimPerJam harus angka bulat minimal 1');
   try { new URL(c.formUrl); } catch { fatal('formUrl tidak valid'); }
   if (!c.formUrl.endsWith('/')) c.formUrl += '/';
@@ -96,9 +91,8 @@ function loadConfig() {
 }
 
 const cfg = loadConfig();
-const DIR_FOTO = path.join(cfg.dataDir, 'lampiran');
-for (const d of [cfg.dataDir, DIR_FOTO, path.join(cfg.dataDir, 'logs'), path.dirname(cfg.rekapCsv)]) fs.mkdirSync(d, { recursive: true });
-for (const f of cfg.salinanCsv) {
+for (const d of [cfg.dataDir, path.join(cfg.dataDir, 'logs'), path.dirname(cfg.rekapExcel)]) fs.mkdirSync(d, { recursive: true });
+for (const f of cfg.salinanExcel) {
   try { fs.mkdirSync(path.dirname(f), { recursive: true }); }
   catch (e) { console.error(`[WARN] Folder salinan tidak bisa dibuat (${f}): ${e.message}`); }
 }
@@ -108,7 +102,7 @@ function tglLokal(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: cfg.z
 function waktuLokal(d) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: cfg.zonaWaktu, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
     .formatToParts(d).map((x) => [x.type, x.value]));
-  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}`;
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 function log(level, msg, extra) {
   if (level === 'DEBUG' && !VERBOSE) return;
@@ -161,27 +155,12 @@ const satuBaris = (v, n) => bersih(v, n).replace(/\s+/g, ' ');
 
 function validasi(b) {
   const errors = {}, d = {};
-  d.perusahaan = satuBaris(b.perusahaan, 20).toUpperCase();
-  if (!PERUSAHAAN.includes(d.perusahaan)) errors.perusahaan = 'Pilih nama perusahaan';
   d.nama = satuBaris(b.nama, 100);
   d.anonim = !d.nama;                                  // nama dikosongkan = anonim
   if (d.nama && d.nama.length < 2) errors.nama = 'Nama terlalu pendek. Kosongkan bila ingin anonim.';
-  d.divisi = satuBaris(b.divisi, 80);
-  d.kategori = satuBaris(b.kategori, 60);
-  if (d.kategori && !KATEGORI.includes(d.kategori)) errors.kategori = 'Kategori tidak dikenal';
   d.saran = bersih(b.saran, 3000);
-  if (d.saran.length < 10) errors.saran = 'Tulis saran Anda (minimal 10 karakter)';
-  else if (String(b.saran).trim().length > 3000) errors.saran = 'Saran terlalu panjang (maks. 3000 karakter)';
-  if (b.foto) {
-    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.foto));
-    if (!m) errors.foto = 'Format foto tidak dikenali. Gunakan foto JPG/PNG dari kamera atau galeri.';
-    else {
-      const buf = Buffer.from(m[1], 'base64');
-      if (buf.length > cfg.maksFotoMb * 1024 * 1024) errors.foto = `Foto terlalu besar (maks. ${cfg.maksFotoMb} MB)`;
-      else if (buf.length < 100 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[2] !== 0xFF) errors.foto = 'File foto rusak atau bukan gambar JPG';
-      else d.foto = buf;
-    }
-  }
+  if (d.saran.length < 10) errors.saran = 'Tulis kritik & saran Anda (minimal 10 karakter)';
+  else if (String(b.saran).trim().length > 3000) errors.saran = 'Kritik & saran terlalu panjang (maks. 3000 karakter)';
   return Object.keys(errors).length ? { errors } : { data: d };
 }
 function infoPerangkat(p) {
@@ -202,74 +181,59 @@ function kodeBaru() {
 function simpanSaran(d, dev, ip) {
   const now = new Date();
   const kode = kodeBaru();
-  let namaFoto = null;
-  if (d.foto) {
-    namaFoto = `${kode}.jpg`;
-    fs.writeFileSync(path.join(DIR_FOTO, namaFoto), d.foto);
-  }
   // Saran anonim: nama, IP dan perangkat tidak disimpan sama sekali.
   const simpanJejak = !d.anonim && cfg.simpanIpNonAnonim;
-  try {
-    q.insert.run(kode, now.toISOString(), d.anonim ? 1 : 0, d.perusahaan, d.nama || null, d.divisi || null, d.kategori || null, d.saran, namaFoto,
-      simpanJejak ? dev.perangkat : null, simpanJejak ? dev.ua : null, simpanJejak ? ip : null);
-  } catch (e) {
-    if (namaFoto) { try { fs.unlinkSync(path.join(DIR_FOTO, namaFoto)); } catch { /* biarkan */ } }
-    throw e;
-  }
-  log('INFO', 'Saran baru', { kode, perusahaan: d.perusahaan, kategori: d.kategori, anonim: d.anonim, foto: !!namaFoto, ...(simpanJejak ? { ip } : {}) });
+  q.insert.run(kode, now.toISOString(), d.anonim ? 1 : 0, PERUSAHAAN, d.nama || null, null, null, d.saran, null,
+    simpanJejak ? dev.perangkat : null, simpanJejak ? dev.ua : null, simpanJejak ? ip : null);
+  log('INFO', 'Saran baru', { kode, anonim: d.anonim, ...(simpanJejak ? { ip } : {}) });
   return { kode, waktu: now.toISOString() };
 }
-function barisPublik(r) {
-  return { kode: r.kode, waktu: r.waktu_kirim, perusahaan: r.perusahaan, kategori: r.kategori || '', status: r.status, tanggapan: r.tanggapan || '', waktuTanggapan: r.waktu_tanggapan || '' };
-}
 function barisAdmin(r) {
-  return { kode: r.kode, waktu: r.waktu_kirim, anonim: !!r.anonim, perusahaan: r.perusahaan, nama: r.nama || '', divisi: r.divisi || '', kategori: r.kategori || '', saran: r.saran,
-    foto: !!r.foto, status: r.status, tanggapan: r.tanggapan || '', waktuTanggapan: r.waktu_tanggapan || '', perangkat: r.perangkat || '' };
+  return { kode: r.kode, waktu: r.waktu_kirim, anonim: !!r.anonim, nama: r.nama || '', saran: r.saran,
+    status: r.status, tanggapan: r.tanggapan || '', waktuTanggapan: r.waktu_tanggapan || '', perangkat: r.perangkat || '' };
 }
 
-// ---------- CSV ----------
-const HEADER = ['Kode', 'Waktu Kirim', 'Perusahaan', 'Nama', 'Divisi', 'Kategori', 'Saran', 'Foto', 'Status', 'Tanggapan', 'Waktu Tanggapan', 'Perangkat'];
-function csvCell(v, sep) {
-  let s = v == null ? '' : String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;                       // cegah dibaca sebagai rumus Excel
-  return s.includes(sep) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+// ---------- rekap Excel ----------
+let logoPng = null;
+if (cfg.logo) {
+  try { logoPng = fs.readFileSync(cfg.logo); }
+  catch (e) { console.error(`[WARN] Logo rekap tidak terbaca (${cfg.logo}): ${e.message}. Rekap dibuat tanpa logo.`); }
 }
-function buatCsv(sep) {
-  const rows = q.semua.all().reverse().map((r) => [r.kode, waktuLokal(new Date(r.waktu_kirim)), r.perusahaan, r.anonim ? '(Anonim)' : r.nama, r.divisi || '',
-    r.kategori || '', r.saran, r.foto ? path.join(DIR_FOTO, r.foto) : '', r.status, r.tanggapan || '',
-    r.waktu_tanggapan ? waktuLokal(new Date(r.waktu_tanggapan)) : '', r.perangkat || '']);
-  return '\uFEFF' + [HEADER, ...rows].map((r) => r.map((v) => csvCell(v, sep)).join(sep)).join('\r\n') + '\r\n';
+function buatRekap() {
+  return buatXlsx(q.semua.all().map(barisAdmin), { logoPng, zonaWaktu: cfg.zonaWaktu, diperbarui: `${waktuLokal(new Date())} WIB` });
 }
-let csvTimer = null, csvUlang = null;
+let rekapTimer = null, rekapUlang = null;
 function tulisFile(target, isi) {
   const tmp = target + '.tmp';
   try {
     fs.writeFileSync(tmp, isi);
     try { fs.renameSync(tmp, target); }
     catch (eRename) {
-      // folder bersama (mis. HR) sering tidak mengizinkan ganti nama, tapi boleh menimpa isi
+      // folder bersama (mis. HR) kadang tidak mengizinkan ganti nama, tapi boleh menimpa isi
       fs.writeFileSync(target, isi);
       try { fs.unlinkSync(tmp); } catch { /* biarkan */ }
-      log('DEBUG', 'Rekap CSV ditimpa langsung (rename ditolak)', { file: target, error: eRename.message });
+      log('DEBUG', 'Rekap ditimpa langsung (rename ditolak)', { file: target, error: eRename.message });
     }
     return true;
   } catch (e) {
     try { fs.unlinkSync(tmp); } catch { /* tidak ada */ }
-    const sebab = /EBUSY|EPERM|EACCES/.test(e.code || '') ? 'file sedang dibuka (Excel) atau folder tidak boleh ditulis' : 'galat lain';
-    log('WARN', 'Rekap CSV belum bisa ditulis, dicoba lagi 30 detik', { file: target, sebab, error: e.message });
+    const sebab = /EBUSY|EPERM|EACCES/.test(e.code || '') ? 'file sedang dibuka di Excel atau folder tidak boleh ditulis' : 'galat lain';
+    log('WARN', 'Rekap Excel belum bisa ditulis, dicoba lagi 30 detik', { file: target, sebab, error: e.message });
     return false;
   }
 }
 function tulisRekap() {
-  clearTimeout(csvTimer); clearTimeout(csvUlang);
-  csvTimer = setTimeout(() => {
-    const isi = buatCsv(cfg.csvSeparator);
+  clearTimeout(rekapTimer); clearTimeout(rekapUlang);
+  rekapTimer = setTimeout(() => {
+    let isi;
+    try { isi = buatRekap(); }
+    catch (e) { log('ERROR', 'Rekap Excel gagal dibuat', { error: e.stack || String(e) }); return; }
     let gagal = false;
-    for (const target of [cfg.rekapCsv, ...cfg.salinanCsv]) {
-      if (tulisFile(target, isi)) log('DEBUG', 'Rekap CSV diperbarui', { file: target });
+    for (const target of [cfg.rekapExcel, ...cfg.salinanExcel]) {
+      if (tulisFile(target, isi)) log('DEBUG', 'Rekap Excel diperbarui', { file: target });
       else gagal = true;
     }
-    if (gagal) csvUlang = setTimeout(tulisRekap, 30000);
+    if (gagal) rekapUlang = setTimeout(tulisRekap, 30000);
   }, 500);
 }
 
@@ -359,8 +323,7 @@ function adminOk(req) {
   const a = Buffer.from(String(req.headers['x-admin-token'] || '')), b = Buffer.from(cfg.adminToken);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const RE_KODE = /^KS-[A-Z2-9]{6}$/;
-const BATAS_BODY = Math.ceil(cfg.maksFotoMb * 1024 * 1024 * 1.4) + 32 * 1024;   // base64 ~1.34x + isian teks
+const BATAS_BODY = 64 * 1024;   // nama + kritik & saran (maks. 3000 karakter) + info perangkat
 
 const server = http.createServer(async (req, res) => {
   const started = Date.now();
@@ -378,14 +341,14 @@ const server = http.createServer(async (req, res) => {
     if (batas(hits, ip, 60000, cfg.rateLimitPerMenit)) return send(res, 429, { ok: false, pesan: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.' });
 
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      return send(res, 200, { ok: true, layanan: 'kotak-saran', waktu: new Date().toISOString(), jumlahSaran: q.jumlah.get().n, perusahaan: PERUSAHAAN, kategori: KATEGORI });
+      return send(res, 200, { ok: true, layanan: 'kotak-saran', waktu: new Date().toISOString(), jumlahSaran: q.jumlah.get().n });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/saran') {
       if (batas(kiriman, ip, 3600000, cfg.kirimPerJam)) return send(res, 429, { ok: false, pesan: 'Sudah terlalu banyak saran terkirim dari perangkat ini dalam satu jam. Coba lagi nanti.' });
       let body;
       try { body = await bacaJson(req, BATAS_BODY); }
-      catch (e) { return send(res, e.status === 413 ? 413 : 400, { ok: false, pesan: e.status === 413 ? 'Foto terlalu besar.' : 'Data tidak valid.' }); }
+      catch (e) { return send(res, e.status === 413 ? 413 : 400, { ok: false, pesan: e.status === 413 ? 'Isian terlalu panjang.' : 'Data tidak valid.' }); }
       if (body.situs) { log('WARN', 'Kiriman bot ditolak (honeypot)'); return send(res, 200, { ok: true, data: { kode: 'KS-000000', waktu: new Date().toISOString() } }); }
       const v = validasi(body);
       if (v.errors) return send(res, 422, { ok: false, pesan: 'Periksa kembali isian form', kesalahan: v.errors });
@@ -394,34 +357,20 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, data: hasil });
     }
 
-    if (req.method === 'GET' && url.pathname === '/api/saran/status') {
-      const kode = String(url.searchParams.get('kode') || '').trim().toUpperCase();
-      if (!RE_KODE.test(kode)) return send(res, 400, { ok: false, pesan: 'Format kode salah. Contoh: KS-7KQ2MD' });
-      const r = q.byKode.get(kode);
-      if (!r) return send(res, 404, { ok: false, pesan: 'Kode saran tidak ditemukan.' });
-      return send(res, 200, { ok: true, data: barisPublik(r) });
-    }
-
     // ----- admin -----
     if (url.pathname.startsWith('/api/admin/')) {
       if (!adminOk(req)) { log('WARN', 'Akses admin ditolak', { ip, p: url.pathname }); return send(res, 401, { ok: false, pesan: 'Token admin salah.' }); }
 
       if (req.method === 'GET' && url.pathname === '/api/admin/saran') {
-        return send(res, 200, { ok: true, data: q.semua.all().map(barisAdmin), perusahaan: PERUSAHAAN, kategori: KATEGORI, status: STATUS });
+        return send(res, 200, { ok: true, data: q.semua.all().map(barisAdmin), status: STATUS });
       }
-      if (req.method === 'GET' && url.pathname === '/api/admin/saran.csv') {
-        res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="Rekap-Kotak-Saran-${tglLokal(new Date())}.csv"`, 'Cache-Control': 'no-store' });
-        return res.end(buatCsv(cfg.csvSeparator));
+      if (req.method === 'GET' && url.pathname === '/api/admin/saran.xlsx') {
+        const isi = buatRekap();
+        res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition': `attachment; filename="Rekap-Kotak-Saran-${tglLokal(new Date())}.xlsx"`, 'Content-Length': isi.length, 'Cache-Control': 'no-store' });
+        return res.end(isi);
       }
       let m;
-      if (req.method === 'GET' && (m = /^\/api\/admin\/foto\/(KS-[A-Z2-9]{6})$/.exec(url.pathname))) {
-        const r = q.byKode.get(m[1]);
-        if (!r || !r.foto) return send(res, 404, { ok: false, pesan: 'Foto tidak ada.' });
-        const file = path.join(DIR_FOTO, path.basename(r.foto));
-        if (!fs.existsSync(file)) return send(res, 404, { ok: false, pesan: 'File foto hilang dari folder lampiran.' });
-        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
-        return fs.createReadStream(file).pipe(res);
-      }
       if (req.method === 'POST' && (m = /^\/api\/admin\/saran\/(KS-[A-Z2-9]{6})$/.exec(url.pathname))) {
         let body;
         try { body = await bacaJson(req, 16 * 1024); } catch { return send(res, 400, { ok: false, pesan: 'Data tidak valid.' }); }
@@ -449,7 +398,7 @@ server.headersTimeout = 10000;
 
 server.on('error', (e) => fatal(e.code === 'EADDRINUSE' ? `Port ${cfg.port} sudah dipakai program lain. Ganti "port" di konfigurasi.` : e.message));
 server.listen(cfg.port, cfg.host, () => {
-  log('INFO', 'Server Kotak Saran berjalan', { alamat: `http://${cfg.host}:${cfg.port}`, data: cfg.dataDir, rekap: cfg.rekapCsv, salinan: cfg.salinanCsv,
+  log('INFO', 'Server Kotak Saran berjalan', { alamat: `http://${cfg.host}:${cfg.port}`, data: cfg.dataDir, rekap: cfg.rekapExcel, salinan: cfg.salinanExcel,
     origins: cfg.allowedOrigins, admin: cfg.adminToken ? 'aktif' : 'MATI (adminToken kosong)' });
   if (!cfg.adminToken) log('WARN', 'adminToken kosong: halaman admin tidak bisa dipakai. Isi adminToken di config.json.');
   tulisRekap();

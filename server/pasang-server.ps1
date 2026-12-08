@@ -1,10 +1,13 @@
-<#
+﻿<#
 .SYNOPSIS
   Memasang server Kotak Saran di Windows Server agar jalan otomatis saat server menyala.
   Jalankan sebagai Administrator dari folder yang berisi server.js.
 
 .PARAMETER Folder
-  Folder data (database, rekap CSV, log). Default D:\DataKotakSaran, atau C:\DataKotakSaran bila drive D tidak ada.
+  Folder data (database, rekap Excel, log). Default D:\DataKotakSaran, atau C:\DataKotakSaran bila drive D tidak ada.
+
+.PARAMETER SalinanHR
+  Opsional. File salinan rekap Excel untuk HR, mis. "D:\HR PNJ\Kotak Saran\Rekap-Kotak-Saran.xlsx".
 
 .PARAMETER Port
   Port lokal server (default 8091). Cloudflare Tunnel diarahkan ke http://localhost:<Port>.
@@ -19,6 +22,7 @@
 [CmdletBinding()]
 param(
     [string]$Folder,
+    [string]$SalinanHR,
     [ValidateRange(1, 65535)][int]$Port = 8091,
     [string]$NamaTugas = 'Server Kotak Saran',
     [switch]$Hapus
@@ -60,13 +64,12 @@ if (-not (Test-Path -LiteralPath $config)) {
         port               = $Port
         allowedOrigins     = @('https://itprosperitasnusatama-pnj.github.io')
         dataDir            = $Folder
-        rekapCsv           = (Join-Path $Folder 'Rekap-Kotak-Saran.csv')
-        salinanCsv         = @()
-        csvSeparator       = ';'
+        rekapExcel         = (Join-Path $Folder 'Rekap-Kotak-Saran.xlsx')
+        salinanExcel       = @($(if ($SalinanHR) { $SalinanHR }))
+        logo               = './logo-mark.png'
         adminToken         = $token
         rateLimitPerMenit  = 30
         kirimPerJam        = 10
-        maksFotoMb         = 3
         trustCloudflare    = $true
         simpanIpNonAnonim  = $true
         formUrl            = 'https://itprosperitasnusatama-pnj.github.io/kotak-saran/'
@@ -99,6 +102,9 @@ for ($i = 0; $i -lt 15 -and -not $ok; $i++) {
 }
 if ($ok) {
     Write-Host "Server berjalan di http://localhost:$Port (saran tersimpan: $($r.jumlahSaran))." -ForegroundColor Green
+    $cfgNow = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
+    Write-Host "Rekap Excel: $($cfgNow.rekapExcel)" -ForegroundColor Green
+    if ($cfgNow.salinanExcel) { Write-Host "Salinan    : $($cfgNow.salinanExcel -join ', ')" -ForegroundColor Green }
     Write-Host "Langkah berikutnya: arahkan Cloudflare Tunnel ke http://localhost:$Port" -ForegroundColor Green
 } else {
     Write-Host 'Server belum menjawab. Lihat log di folder data\logs, atau jalankan manual:' -ForegroundColor Red

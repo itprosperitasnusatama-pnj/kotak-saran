@@ -1,4 +1,4 @@
-// Admin Kotak Saran: baca saran, beri status & tanggapan, lihat foto, unduh CSV.
+// Admin Kotak Saran: baca kritik & saran, beri status & tanggapan, unduh rekap Excel.
 // Token admin hanya disimpan di perangkat ini (sessionStorage, atau localStorage bila "Ingat").
 (function () {
   'use strict';
@@ -8,7 +8,6 @@
   const KUNCI = 'kotakSaran.adminToken';
   let token = '';
   let data = [], STATUS = [];
-  const fotoUrl = new Map();
 
   const sesi = () => { try { return window.sessionStorage; } catch { return null; } };
   const lokal = () => { try { return window.localStorage; } catch { return null; } };
@@ -54,8 +53,7 @@
   });
   $('keluar').addEventListener('click', () => {
     try { sesi() && sesi().removeItem(KUNCI); lokal() && lokal().removeItem(KUNCI); } catch { /* abaikan */ }
-    for (const u of fotoUrl.values()) URL.revokeObjectURL(u);
-    fotoUrl.clear(); token = ''; data = [];
+    token = ''; data = [];
     $('token').value = ''; $('list').innerHTML = '';
     $('mainPane').hidden = true; $('loginPane').hidden = false;
   });
@@ -73,7 +71,7 @@
       const body = await r.json();
       if (!body.ok) throw new Error(body.pesan || 'Gagal memuat data.');
       data = body.data; STATUS = body.status;
-      isiPilihan($('fPt'), body.perusahaan); isiPilihan($('fKat'), body.kategori); isiPilihan($('fStatus'), body.status);
+      isiPilihan($('fStatus'), body.status);
       note($('mainNote'), '', '');
       tampil();
     } catch (e) {
@@ -83,19 +81,19 @@
     }
   }
   $('muatUlang').addEventListener('click', () => muat(false));
-  ['fCari', 'fPt', 'fKat', 'fStatus'].forEach((id) => $(id).addEventListener('input', tampil));
+  ['fCari', 'fPengirim', 'fStatus'].forEach((id) => $(id).addEventListener('input', tampil));
 
   function tampil() {
     const cari = $('fCari').value.trim().toLowerCase();
-    const pt = $('fPt').value, kat = $('fKat').value, st = $('fStatus').value;
+    const pengirim = $('fPengirim').value, st = $('fStatus').value;
     $('kTotal').textContent = data.length;
     $('kBaru').textContent = data.filter((d) => d.status === 'Baru').length;
     $('kProses').textContent = data.filter((d) => d.status === 'Ditinjau' || d.status === 'Ditindaklanjuti').length;
     $('kSelesai').textContent = data.filter((d) => d.status === 'Selesai').length;
-    const hasil = data.filter((d) => (!pt || d.perusahaan === pt) && (!kat || d.kategori === kat) && (!st || d.status === st) &&
-      (!cari || [d.kode, d.nama, d.divisi, d.saran, d.tanggapan].join(' ').toLowerCase().includes(cari)));
+    const hasil = data.filter((d) => (!pengirim || (pengirim === 'anonim') === d.anonim) && (!st || d.status === st) &&
+      (!cari || [d.kode, d.nama, d.saran, d.tanggapan].join(' ').toLowerCase().includes(cari)));
     const list = $('list'); list.innerHTML = '';
-    if (!hasil.length) { list.appendChild(el('div', 'empty', data.length ? 'Tidak ada saran yang cocok dengan filter.' : 'Belum ada saran masuk.')); return; }
+    if (!hasil.length) { list.appendChild(el('div', 'empty', data.length ? 'Tidak ada kritik & saran yang cocok dengan filter.' : 'Belum ada kritik & saran masuk.')); return; }
     hasil.forEach((d) => list.appendChild(kartu(d)));
   }
 
@@ -104,36 +102,15 @@
     const h = el('div', 'head');
     h.appendChild(el('span', 'k', d.kode));
     const p = el('span', 'pill s-' + d.status.split(' ')[0], d.status); h.appendChild(p);
-    h.appendChild(el('span', 'tag', d.perusahaan));
-    if (d.kategori) h.appendChild(el('span', 'tag', d.kategori));
+    if (d.anonim) h.appendChild(el('span', 'tag', 'Anonim'));
     c.appendChild(h);
-    c.appendChild(el('div', 'meta', `${fmtWaktu(d.waktu)} · ${d.anonim ? 'Anonim' : d.nama}${d.divisi ? ' · ' + d.divisi : ''}${d.perangkat ? ' · ' + d.perangkat : ''}`));
+    c.appendChild(el('div', 'meta', `${fmtWaktu(d.waktu)} · ${d.anonim ? 'Tanpa nama' : d.nama}${d.perangkat ? ' · ' + d.perangkat : ''}`));
     c.appendChild(el('div', 'isi', d.saran));
-    if (d.foto) {
-      const f = el('div', 'foto');
-      const b = el('button', 'btn ghost small', 'Lihat foto');
-      b.type = 'button';
-      b.addEventListener('click', async () => {
-        b.disabled = true; b.textContent = 'Memuat…';
-        try {
-          let u = fotoUrl.get(d.kode);
-          if (!u) {
-            const r = await panggil('/admin/foto/' + d.kode);
-            if (!r.ok) throw new Error('Foto tidak bisa dimuat.');
-            u = URL.createObjectURL(await r.blob()); fotoUrl.set(d.kode, u);
-          }
-          const img = el('img'); img.src = u; img.alt = 'Foto ' + d.kode;
-          img.addEventListener('click', () => { $('fotoBesar').src = u; $('fotoDlg').showModal(); });
-          f.replaceChildren(img);
-        } catch (e) { b.disabled = false; b.textContent = e.message + ' Coba lagi'; }
-      });
-      f.appendChild(b); c.appendChild(f);
-    }
     const j = el('div', 'jawab');
     const s = el('select');
     STATUS.forEach((v) => { const o = el('option', '', v); o.value = v; s.appendChild(o); });
     s.value = d.status; s.setAttribute('aria-label', 'Status ' + d.kode);
-    const t = el('textarea'); t.value = d.tanggapan; t.maxLength = 2000; t.placeholder = 'Tanggapan (terlihat oleh pengirim lewat Cek Status)'; t.setAttribute('aria-label', 'Tanggapan ' + d.kode);
+    const t = el('textarea'); t.value = d.tanggapan; t.maxLength = 2000; t.placeholder = 'Tanggapan / tindak lanjut (masuk ke rekap Excel)'; t.setAttribute('aria-label', 'Tanggapan ' + d.kode);
     const b = el('button', 'btn small', 'Simpan'); b.type = 'button';
     const info = el('div', 'hint'); info.style.gridColumn = '1/-1';
     if (d.waktuTanggapan) info.textContent = 'Terakhir diubah ' + fmtWaktu(d.waktuTanggapan);
@@ -160,17 +137,20 @@
     $('kSelesai').textContent = data.filter((d) => d.status === 'Selesai').length;
   }
 
-  $('unduhCsv').addEventListener('click', async () => {
+  $('unduhExcel').addEventListener('click', async () => {
+    const b = $('unduhExcel');
+    b.disabled = true; b.textContent = 'Menyiapkan…';
     try {
-      const r = await panggil('/admin/saran.csv');
-      if (!r.ok) throw new Error('Gagal mengunduh CSV (HTTP ' + r.status + ').');
+      const r = await panggil('/admin/saran.xlsx');
+      if (!r.ok) throw new Error('Gagal mengunduh Excel (HTTP ' + r.status + ').');
       const url = URL.createObjectURL(await r.blob());
-      const a = el('a'); a.href = url; a.download = `Rekap-Kotak-Saran-${new Date().toISOString().slice(0, 10)}.csv`;
+      const tgl = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+      const a = el('a'); a.href = url; a.download = `Rekap-Kotak-Saran-${tgl}.xlsx`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (e) { note($('mainNote'), 'err', e.message); }
+    finally { b.disabled = false; b.textContent = 'Unduh Excel'; }
   });
-  $('fotoDlg').addEventListener('click', () => $('fotoDlg').close());
 
   // masuk otomatis bila token tersimpan
   let tersimpan = '';
