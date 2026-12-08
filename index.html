@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Kotak Saran · Prosperitas Nusatama Jaya</title>
+<meta name="description" content="Sampaikan saran dan ide yang membangun untuk PNJ.">
+<link rel="icon" type="image/png" href="logo-mark.png">
+<link rel="apple-touch-icon" href="logo-full.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="has-nav">
+<header class="bar">
+  <div class="inner">
+    <img class="logo" src="logo-mark.png" alt="Logo Prosperitas Nusatama Jaya" width="34" height="43">
+    <div class="wordmark"><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div>
+    <div class="chip-status"><i></i>Kotak Saran PNJ</div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Menu">
+  <div class="inner">
+    <button class="tab" role="tab" id="tab-kirim" aria-controls="view-kirim" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>Kirim Saran</button>
+    <button class="tab" role="tab" id="tab-status" aria-controls="view-status" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Cek Status</button>
+  </div>
+</nav>
+
+<main class="inner">
+  <!-- KIRIM SARAN -->
+  <section id="view-kirim" class="sheet" role="tabpanel" aria-labelledby="tab-kirim">
+    <div class="sheet-card">
+      <div id="formPane">
+        <div class="eyebrow">Hello Super Team!</div>
+        <h1>Kotak Saran</h1>
+        <p class="lede">Sarana menyalurkan aspirasi karyawan Yafindo Group. Mari dukung agar Yafindo Group semakin baik &amp; berkembang. Boleh tanpa nama.</p>
+        <div id="formNote" class="note" hidden></div>
+
+        <form id="form" novalidate>
+          <div class="field" data-field="perusahaan">
+            <label for="perusahaan">Nama Perusahaan <span class="req">*</span></label>
+            <select id="perusahaan" required><option value="">Pilih perusahaan</option></select>
+            <div class="error-text"></div>
+          </div>
+
+          <div class="field" data-field="nama">
+            <label for="nama">Nama Karyawan <span class="opt">(opsional)</span></label>
+            <input type="text" id="nama" maxlength="100" autocomplete="name" placeholder="Kosongkan bila ingin anonim">
+            <div class="anon-note" id="anonNote">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span id="anonText">Nama kosong = saran dikirim <b>anonim</b>. Nama, perangkat, dan alamat IP Anda tidak disimpan.</span>
+            </div>
+            <div class="error-text"></div>
+          </div>
+
+          <div class="field" data-field="divisi">
+            <label for="divisi">Divisi / Bagian <span class="opt">(opsional)</span></label>
+            <input type="text" id="divisi" maxlength="80" list="daftarDivisi" placeholder="Contoh: Gudang, Sales, Admin">
+            <datalist id="daftarDivisi">
+              <option value="Admin"><option value="Finance / Accounting"><option value="Gudang"><option value="HRD / GA"><option value="IT"><option value="Logistik / Pengiriman"><option value="Purchasing"><option value="Sales"><option value="Marketing">
+            </datalist>
+            <div class="error-text"></div>
+          </div>
+
+          <div class="field" data-field="kategori">
+            <span class="label" id="lblKategori">Kategori <span class="opt">(opsional)</span></span>
+            <div class="chips" role="radiogroup" aria-labelledby="lblKategori" id="kategori"></div>
+            <div class="error-text"></div>
+          </div>
+
+          <div class="field" data-field="saran">
+            <label for="saran">Saran <span class="req">*</span> <span class="opt count" id="hitung">0/3000</span></label>
+            <textarea id="saran" maxlength="3000" required placeholder="Ceritakan masalahnya dan usulan perbaikannya."></textarea>
+            <div class="error-text"></div>
+          </div>
+
+          <div class="field" data-field="foto">
+            <span class="label">Foto pendukung <span class="opt">(opsional)</span></span>
+            <div class="photo">
+              <label class="btn ghost small" for="foto" style="margin:0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+                <span id="fotoLabel">Tambah foto</span></label>
+              <input type="file" id="foto" accept="image/*" hidden>
+              <div class="photo-prev" id="fotoPrev" hidden><img id="fotoImg" alt="Pratinjau foto"><button type="button" id="fotoHapus" aria-label="Hapus foto">×</button></div>
+            </div>
+            <div class="hint">Satu foto, misalnya kondisi tempat kerja yang perlu diperbaiki.</div>
+            <div class="error-text"></div>
+          </div>
+
+          <!-- jebakan bot: manusia tidak melihat kolom ini -->
+          <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="situs">Situs</label><input type="text" id="situs" tabindex="-1" autocomplete="off"></div>
+
+          <button type="submit" class="btn submit" id="submitBtn">Kirim Saran</button>
+        </form>
+        <p class="help">Butuh bantuan? Hubungi Help Desk IT.</p>
+      </div>
+
+      <div id="donePane" class="done" hidden>
+        <div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h1>Terima Kasih!</h1>
+        <p class="lede">Saran Anda sudah kami terima dan akan ditinjau oleh manajemen.</p>
+        <div class="kode-box">
+          <small>Kode Saran Anda</small>
+          <div class="kode"><b id="dKode"></b><button type="button" class="copy" id="copyKode" aria-label="Salin kode saran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+          <div class="hint" id="copyInfo">Simpan kode ini untuk melihat tanggapan di menu Cek Status.</div>
+        </div>
+        <div class="done-actions">
+          <button type="button" class="btn ghost" id="lihatStatus">Cek Status</button>
+          <button type="button" class="btn" id="newBtn">Kirim Saran Lain</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CEK STATUS -->
+  <section id="view-status" class="sheet" role="tabpanel" aria-labelledby="tab-status" hidden>
+    <div class="sheet-card">
+      <div class="eyebrow">Tanggapan</div>
+      <h1>Cek Status Saran</h1>
+      <p class="lede">Masukkan kode saran yang Anda dapat setelah mengirim.</p>
+      <form id="statusForm" novalidate>
+        <div class="field">
+          <label for="kodeCek">Kode Saran</label>
+          <input type="text" id="kodeCek" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KS-XXXXXX" style="font-family:var(--font-mono);text-transform:uppercase">
+        </div>
+        <button type="submit" class="btn submit" id="cekBtn">Cek Status</button>
+      </form>
+      <div id="statusNote" class="note" hidden style="margin-top:16px"></div>
+      <div id="statusHasil" class="status-card" hidden>
+        <div class="top"><b id="sKode"></b><span class="pill" id="sStatus"></span></div>
+        <dl>
+          <dt>Dikirim</dt><dd id="sWaktu"></dd>
+          <dt>Perusahaan</dt><dd id="sPerusahaan"></dd>
+          <dt>Kategori</dt><dd id="sKategori"></dd>
+          <dt>Tanggapan</dt><dd id="sTanggapan"></dd>
+        </dl>
+      </div>
+      <div id="riwayat" hidden style="margin-top:18px">
+        <div class="label" style="font-size:13px;color:var(--muted)">Kode yang pernah dikirim dari perangkat ini</div>
+        <div class="row" id="riwayatList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Prosperitas Nusatama Jaya · Help Desk IT</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

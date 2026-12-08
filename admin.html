@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<title>Admin Kotak Saran · PNJ</title>
+<link rel="icon" type="image/png" href="logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--brand-soft);border-radius:12px;padding:12px 14px;min-width:0}
+.kpi small{color:var(--muted);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.kpi b{display:block;font-family:var(--font-display);font-size:22px;color:var(--brand-strong);font-variant-numeric:tabular-nums}
+.filters{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:760px){.filters{grid-template-columns:1fr 1fr}.filters .cari{grid-column:1/-1}}
+.filters label{font-size:13px;margin-bottom:4px}
+.list{display:grid;gap:12px}
+.item{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.item .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.item .head .k{font-family:var(--font-mono);font-weight:700;color:var(--brand-ink)}
+.item .meta{font-size:13px;color:var(--muted)}
+.item .isi{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px}
+.item .foto img{max-width:220px;max-height:220px;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;display:block}
+.item .jawab{display:grid;grid-template-columns:200px 1fr auto;gap:10px;align-items:start;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.item .jawab textarea{min-height:48px}
+@media (max-width:760px){.item .jawab{grid-template-columns:1fr}}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+dialog{border:0;border-radius:14px;padding:0;max-width:94vw;max-height:94vh}
+dialog img{display:block;max-width:94vw;max-height:94vh}
+dialog::backdrop{background:rgba(20,33,44,.7)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="inner">
+    <img class="logo" src="logo-mark.png" alt="Logo Prosperitas Nusatama Jaya" width="34" height="43">
+    <div class="wordmark"><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div>
+    <div class="chip-status"><i></i>Admin Kotak Saran</div>
+  </div>
+</header>
+
+<main class="inner">
+  <section id="loginPane" class="sheet">
+    <div class="sheet-card">
+      <div class="eyebrow">Khusus Admin</div>
+      <h1>Masuk Admin Kotak Saran</h1>
+      <p class="lede">Masukkan token admin dari file config.json di server.</p>
+      <div id="loginNote" class="note" hidden></div>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="token">Token Admin</label>
+          <input type="password" id="token" autocomplete="current-password" spellcheck="false">
+        </div>
+        <label class="check" style="margin-bottom:16px"><input type="checkbox" id="ingat"> Ingat di perangkat ini</label>
+        <button type="submit" class="btn submit" id="loginBtn">Masuk</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="mainPane" class="sheet wide" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <h1 style="margin:0">Daftar Saran</h1>
+      <div class="row">
+        <button type="button" class="btn ghost small" id="muatUlang">Muat ulang</button>
+        <button type="button" class="btn ghost small" id="unduhCsv">Unduh Excel (CSV)</button>
+        <button type="button" class="btn ghost small" id="keluar">Keluar</button>
+      </div>
+    </div>
+    <div id="mainNote" class="note" hidden></div>
+    <div class="kpis">
+      <div class="kpi"><small>Total</small><b id="kTotal">0</b></div>
+      <div class="kpi"><small>Baru</small><b id="kBaru">0</b></div>
+      <div class="kpi"><small>Diproses</small><b id="kProses">0</b></div>
+      <div class="kpi"><small>Selesai</small><b id="kSelesai">0</b></div>
+    </div>
+    <div class="filters">
+      <div class="cari"><label for="fCari">Cari</label><input type="search" id="fCari" placeholder="Kata, nama, atau kode"></div>
+      <div><label for="fPt">Perusahaan</label><select id="fPt"><option value="">Semua</option></select></div>
+      <div><label for="fKat">Kategori</label><select id="fKat"><option value="">Semua</option></select></div>
+      <div><label for="fStatus">Status</label><select id="fStatus"><option value="">Semua</option></select></div>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<dialog id="fotoDlg"><img id="fotoBesar" alt="Foto lampiran"></dialog>
+
+<footer>Prosperitas Nusatama Jaya · Help Desk IT</footer>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

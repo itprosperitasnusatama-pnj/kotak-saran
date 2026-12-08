@@ -1,0 +1,16 @@
+{
+  "host": "127.0.0.1",
+  "port": 8091,
+  "allowedOrigins": ["https://itprosperitasnusatama-pnj.github.io"],
+  "dataDir": "D:\\IT-PNJ\\kotak-saran\\Data",
+  "rekapCsv": "D:\\IT-PNJ\\kotak-saran\\Data\\Rekap-Kotak-Saran.csv",
+  "salinanCsv": ["D:\\HR PNJ\\Kotak Saran\\Rekap-Kotak-Saran.csv"],
+  "csvSeparator": ";",
+  "adminToken": "GANTI-DENGAN-TEKS-ACAK-MINIMAL-16-KARAKTER",
+  "rateLimitPerMenit": 30,
+  "kirimPerJam": 10,
+  "maksFotoMb": 3,
+  "trustCloudflare": true,
+  "simpanIpNonAnonim": true,
+  "formUrl": "https://itprosperitasnusatama-pnj.github.io/kotak-saran/"
+}
