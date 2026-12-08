@@ -1,5 +1,6 @@
 # Kotak Saran PNJ
-\nLive: https://itprosperitasnusatama-pnj.github.io/kotak-saran/ · Admin (mode server): `admin.html` · Poster: `qr.html`
+
+Live: https://itprosperitasnusatama-pnj.github.io/kotak-saran/ · Admin (mode server): `admin.html` · Poster: `qr.html`
 
 Pengganti Google Form "Kotak Saran" lama (poster bitly.ws/BxmT). Karyawan mengirim saran dari HP,
 boleh anonim, dapat kode saran (KS-XXXXXX) untuk melihat tanggapan. Admin membaca & menanggapi di `admin.html`.
