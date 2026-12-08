@@ -34,10 +34,10 @@ body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(
 .hero::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;right:-210px;top:-150px;background:rgba(255,255,255,.07)}
 .hero::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;left:-120px;bottom:-40px;background:rgba(255,255,255,.05)}
 .hero .curve{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:56px;display:block}
-.brand{position:relative;z-index:1;display:flex;align-items:center;gap:10px}
+.brand{position:relative;z-index:1;display:inline-flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 14px 8px 10px;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
 .brand img{width:26px;height:auto}
-.brand b{display:block;font-family:var(--font-display);font-weight:700;font-size:14px;letter-spacing:.08em;line-height:1}
-.brand span{display:block;font-family:var(--font-display);font-weight:700;font-size:7.5px;letter-spacing:.36em;opacity:.85;margin-top:3px}
+.brand b{display:block;font-family:var(--font-display);font-weight:700;font-size:14px;letter-spacing:.08em;line-height:1;color:var(--brand-ink)}
+.brand span{display:block;font-family:var(--font-display);font-weight:700;font-size:7.5px;letter-spacing:.36em;color:var(--brand-ink);margin-top:3px}
 .hero-text{position:relative;z-index:1;margin-top:26px;max-width:520px}
 .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;letter-spacing:.04em}
 .pill svg{width:14px;height:14px}
@@ -120,7 +120,6 @@ footer img{width:14px;height:auto;vertical-align:-3px;margin-right:6px;opacity:.
 /* layar lebar: isi di tengah */
 @media (min-width:760px){
   .hero{padding:32px 20px 110px;text-align:center}
-  .brand{justify-content:center}
   .hero-text{margin:30px auto 0}
   main{margin-top:-80px}
 }
@@ -130,7 +129,7 @@ footer img{width:14px;height:auto;vertical-align:-3px;margin-right:6px;opacity:.
 <body>
 <header class="hero">
   <div class="brand">
-    <img src="logo-mark-white.png" alt="" width="26" height="33">
+    <img src="logo-mark.png" alt="Logo Prosperitas Nusatama Jaya" width="26" height="33">
     <div><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div>
   </div>
   <div class="hero-text">

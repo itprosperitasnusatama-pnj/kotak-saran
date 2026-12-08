@@ -32,10 +32,10 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
 .left::after{content:"";position:absolute;width:80mm;height:80mm;border-radius:50%;left:-38mm;bottom:-34mm;background:rgba(255,255,255,.06)}
 .left > *{position:relative;z-index:1}
 .left .edge{position:absolute;z-index:2;top:0;right:-1px;height:100%;width:14mm}
-.brand{display:flex;align-items:center;gap:3mm}
+.brand{display:inline-flex;align-self:flex-start;align-items:center;gap:3mm;background:#fff;border-radius:3.5mm;padding:2.6mm 4.4mm 2.6mm 3.4mm;box-shadow:0 2mm 5mm -2.5mm rgba(0,0,0,.35)}
 .brand img{height:11mm}
-.brand b{display:block;font-family:Montserrat,sans-serif;font-weight:700;font-size:11.5pt;letter-spacing:.08em;line-height:1}
-.brand span{display:block;font-family:Montserrat,sans-serif;font-weight:700;font-size:5.6pt;letter-spacing:.36em;opacity:.85;margin-top:1.3mm}
+.brand b{display:block;font-family:Montserrat,sans-serif;font-weight:700;font-size:11.5pt;letter-spacing:.08em;line-height:1;color:#2B5D85}
+.brand span{display:block;font-family:Montserrat,sans-serif;font-weight:700;font-size:5.6pt;letter-spacing:.36em;color:#2B5D85;margin-top:1.3mm}
 .tag{display:inline-flex;align-self:flex-start;align-items:center;gap:1.6mm;margin-top:auto;border:.3mm solid rgba(255,255,255,.3);background:rgba(255,255,255,.13);
   border-radius:99mm;padding:1.4mm 3.4mm;font-size:8pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .tag svg{width:3.6mm;height:3.6mm}
@@ -85,7 +85,7 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
   <div class="poster" id="poster">
     <div class="left">
       <svg class="edge" viewBox="0 0 14 148" preserveAspectRatio="none" aria-hidden="true"><path d="M14 0H9C2 40 2 108 9 148H14Z" fill="#fff"/></svg>
-      <div class="brand"><img src="logo-mark-white.png" alt=""><div><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div></div>
+      <div class="brand"><img src="logo-mark.png" alt="Logo Prosperitas Nusatama Jaya"><div><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div></div>
       <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Kotak Saran</span>
       <h1>Kritik &amp;<br>Saran</h1>
       <p>Bapak/Ibu punya kritik atau saran untuk PT Prosperitas Nusatama Jaya? Sampaikan kepada kami. Masukan Anda sangat berarti.</p>
