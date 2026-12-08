@@ -20,43 +20,53 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
 .msg{font-size:14px;color:#B42318;min-height:1em}
 .hint{font-size:13px;color:var(--muted)}
 
-/* ---------- Poster A5 lanskap: 210 x 148 mm. Kiri putih (logo asli), kanan biru (QR). ---------- */
+/* ---------- Poster A5 lanskap 210 x 148 mm. Kiri putih (logo asli + judul + ilustrasi), kanan biru (QR dalam bingkai HP). ---------- */
 .wrap{overflow:auto;padding:0 16px 32px}
-.poster{position:relative;width:210mm;height:148mm;margin:8px auto 0;background:#fff;overflow:hidden;display:grid;grid-template-columns:1fr 92mm;
+.poster{position:relative;width:210mm;height:148mm;margin:8px auto 0;background:#fff;overflow:hidden;display:grid;grid-template-columns:1fr 88mm;
   box-shadow:0 14px 34px -14px rgba(11,74,107,.45);border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
-/* panel kiri putih */
-.left{position:relative;padding:11mm 8mm 10mm 13mm;display:flex;flex-direction:column;color:var(--fg)}
-.brand{display:flex;align-items:center;gap:3mm}
+/* kiri */
+.left{position:relative;padding:10mm 6mm 9mm 12mm;display:flex;flex-direction:column;color:var(--fg);overflow:hidden}
+.left .dots{position:absolute;right:4mm;top:30mm;width:34mm;height:22mm;background-image:radial-gradient(#C9DDEA 0.5mm,transparent 0.6mm);background-size:4mm 4mm;opacity:.9}
+.brand{position:relative;display:flex;align-items:center;gap:3mm}
 .brand img{height:12mm}
 .brand b{display:block;font-family:Montserrat,sans-serif;font-weight:700;font-size:12.5pt;letter-spacing:.08em;line-height:1;color:#2B5D85}
 .brand span{display:block;font-family:Montserrat,sans-serif;font-weight:700;font-size:6pt;letter-spacing:.36em;color:#2B5D85;margin-top:1.4mm}
-.tag{display:inline-flex;align-self:flex-start;align-items:center;gap:2.4mm;margin-top:auto;background:var(--brand-soft);color:var(--brand);
-  border-radius:99mm;padding:2.2mm 5mm;font-family:Montserrat,sans-serif;font-size:13pt;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-.tag svg{width:5.4mm;height:5.4mm}
-.left h1{font-family:Montserrat,sans-serif;font-weight:800;font-size:34pt;line-height:1.02;margin:4.5mm 0 4mm;letter-spacing:-.01em;color:var(--brand-strong)}
-.left p{margin:0;font-size:10.5pt;line-height:1.5;color:#3A4A55;max-width:84mm}
-.left .thanks{margin-top:auto;font-weight:700;font-size:10pt;display:flex;align-items:center;gap:2mm;color:var(--brand)}
-.left .thanks svg{width:4.4mm;height:4.4mm}
+.bubbles{position:absolute;right:2mm;top:16mm;width:46mm;height:40mm}
+.tag{position:relative;display:inline-flex;align-self:flex-start;align-items:center;gap:2.4mm;margin-top:auto;background:var(--brand);color:#fff;
+  border-radius:99mm;padding:2.4mm 5.4mm;font-family:Montserrat,sans-serif;font-size:14pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  box-shadow:0 2.5mm 6mm -3mm rgba(16,99,143,.8)}
+.tag svg{width:5.6mm;height:5.6mm}
+.left h1{position:relative;font-family:Montserrat,sans-serif;font-weight:800;font-size:33pt;line-height:1.05;margin:5mm 0 3.5mm;letter-spacing:-.015em;color:var(--brand-strong)}
+.left h1 em{font-style:normal;position:relative;z-index:0;white-space:nowrap}
+.left h1 em::after{content:"";position:absolute;z-index:-1;left:-1mm;right:-1mm;bottom:2.6mm;height:3.6mm;border-radius:2mm;background:#CFE7F4}
+.left p{position:relative;margin:0;font-size:10.5pt;line-height:1.5;color:#3A4A55;max-width:88mm}
+.chips{display:flex;gap:2mm;flex-wrap:wrap;margin-top:5mm}
+.chip{display:inline-flex;align-items:center;gap:1.4mm;border:.35mm solid var(--line);border-radius:99mm;padding:1.3mm 3mm;font-size:8.5pt;font-weight:700;color:var(--brand-strong);background:#fff}
+.chip svg{width:3.8mm;height:3.8mm;color:var(--brand)}
+.left .thanks{margin-top:auto;font-weight:700;font-size:9.5pt;display:flex;align-items:center;gap:2mm;color:var(--brand)}
+.left .thanks svg{width:4.2mm;height:4.2mm;color:#E0475B}
 
-/* panel kanan biru */
-.right{position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9mm 8mm 8mm 13mm;text-align:center;
-  background:linear-gradient(160deg,var(--brand-strong) 0%,var(--brand) 58%,#2A7FAE 100%)}
-.right::before{content:"";position:absolute;width:110mm;height:110mm;border-radius:50%;right:-58mm;top:-50mm;background:rgba(255,255,255,.07)}
-.right::after{content:"";position:absolute;width:76mm;height:76mm;border-radius:50%;right:-20mm;bottom:-46mm;background:rgba(255,255,255,.06)}
+/* kanan biru */
+.right{position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8mm 7mm 7mm 12mm;text-align:center;
+  background:radial-gradient(120% 80% at 80% 0%,#2A86B8 0%,transparent 60%),linear-gradient(165deg,var(--brand) 0%,var(--brand-strong) 100%)}
+.right::before{content:"";position:absolute;width:120mm;height:120mm;border-radius:50%;left:6mm;top:-60mm;border:12mm solid rgba(255,255,255,.05)}
+.right::after{content:"";position:absolute;width:70mm;height:70mm;border-radius:50%;right:-26mm;bottom:-30mm;background:rgba(255,255,255,.06)}
 .right > *{position:relative;z-index:1}
 .right .edge{position:absolute;z-index:2;top:0;left:-1px;height:100%;width:14mm}
-.qrcard{padding:4.5mm;border-radius:6mm;background:#fff;box-shadow:0 6mm 14mm -6mm rgba(0,0,0,.45)}
-.qr{width:54mm;height:54mm}
+.scan-top{font-family:Montserrat,sans-serif;font-weight:800;font-size:12pt;letter-spacing:.1em;display:flex;align-items:center;gap:2mm;margin-bottom:3.5mm}
+.scan-top svg{width:5mm;height:5mm}
+.phone{position:relative;width:66mm;padding:7mm 4.5mm 6mm;border-radius:9mm;background:#0A3550;box-shadow:0 0 0 .8mm rgba(255,255,255,.25),0 8mm 16mm -6mm rgba(0,0,0,.55)}
+.phone::before{content:"";position:absolute;left:50%;top:2.6mm;transform:translateX(-50%);width:13mm;height:2mm;border-radius:2mm;background:#06263A}
+.screen{background:#fff;border-radius:4.5mm;padding:4mm}
+.qr{width:49mm;height:49mm;margin:0 auto}
 .qr svg{width:100%;height:100%;display:block}
-.scan{margin-top:5mm;font-family:Montserrat,sans-serif;font-weight:800;font-size:13pt;letter-spacing:.08em}
-.sub{margin-top:1mm;font-size:9pt;color:rgba(255,255,255,.85)}
-.steps{display:flex;gap:1.5mm;margin-top:6mm;width:100%;justify-content:center}
-.step{flex:1;max-width:24mm;display:flex;flex-direction:column;align-items:center;gap:1.6mm;font-size:8pt;font-weight:700}
-.step i{width:10mm;height:10mm;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);border:.3mm solid rgba(255,255,255,.3)}
-.step i svg{width:5mm;height:5mm}
+.screen small{display:block;margin-top:2mm;color:var(--brand);font-weight:800;font-size:8pt;letter-spacing:.1em}
+.steps{display:flex;gap:1.2mm;margin-top:5mm;width:100%;justify-content:center}
+.step{flex:1;max-width:24mm;display:flex;flex-direction:column;align-items:center;gap:1.4mm;font-size:8pt;font-weight:700;white-space:nowrap}
+.step i{width:9mm;height:9mm;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--brand);font-style:normal;font-family:Montserrat,sans-serif;font-weight:800;font-size:10pt}
 .step small{display:block;white-space:nowrap;font-weight:500;color:rgba(255,255,255,.8);font-size:7pt;margin-top:-.8mm}
-.arrow{align-self:flex-start;margin-top:3.4mm;color:rgba(255,255,255,.55)}
+.arrow{align-self:flex-start;margin-top:3mm;color:rgba(255,255,255,.55)}
 .arrow svg{width:4mm;height:4mm}
 .empty{color:var(--muted);font-size:12px;display:grid;place-items:center;width:100%;height:100%}
 @media print{
@@ -79,24 +89,35 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
 <div class="wrap">
   <div class="poster" id="poster">
     <div class="left">
+      <div class="dots" aria-hidden="true"></div>
+      <svg class="bubbles" viewBox="0 0 92 80" aria-hidden="true">
+        <path d="M10 6h44a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H30l-10 9v-9h-10a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="#E3EFF6"/>
+        <rect x="14" y="17" width="30" height="4" rx="2" fill="#9CC3DB"/><rect x="14" y="26" width="20" height="4" rx="2" fill="#C2DAE8"/>
+        <path d="M44 34h38a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7h-5v8l-9-8H44a7 7 0 0 1-7-7V41a7 7 0 0 1 7-7z" fill="#10638F"/>
+        <circle cx="52" cy="50" r="3" fill="#fff"/><circle cx="63" cy="50" r="3" fill="#fff"/><circle cx="74" cy="50" r="3" fill="#fff"/>
+        <circle cx="80" cy="10" r="7" fill="#FFC94A"/><path d="M80 6v5M80 13.5v.5" stroke="#7A5200" stroke-width="2" stroke-linecap="round"/>
+      </svg>
       <div class="brand"><img src="logo-mark.png" alt="Logo Prosperitas Nusatama Jaya"><div><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div></div>
       <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Kotak Saran</span>
-      <h1>Kritik &amp; Saran</h1>
-      <p>Bapak/Ibu punya kritik atau saran untuk PT Prosperitas Nusatama Jaya? Sampaikan kepada kami. Masukan Anda sangat berarti.</p>
+      <h1>Suara Anda,<br><em>Langkah Kami</em></h1>
+      <p>Punya kritik atau saran untuk PT Prosperitas Nusatama Jaya? Sampaikan kepada kami, setiap masukan membantu kami melayani lebih baik.</p>
+      <div class="chips">
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Kurang dari 1 menit</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Nama tidak wajib</span>
+      </div>
       <div class="thanks"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.2C.3 8.6 2.1 4.5 6 4.5c2.2 0 3.6 1.2 4.5 2.6h3C14.4 5.7 15.8 4.5 18 4.5c3.9 0 5.7 4.1 4 7.3C19.5 16.4 12 21 12 21z"/></svg>Terima kasih atas kunjungan Anda</div>
     </div>
 
     <div class="right">
       <svg class="edge" viewBox="0 0 14 148" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H5C12 40 12 108 5 148H0Z" fill="#fff"/></svg>
-      <div class="qrcard"><div class="qr" id="qr"><div class="empty">QR muncul di sini</div></div></div>
-      <div class="scan">SCAN DI SINI</div>
-      <div class="sub">Gunakan kamera HP Anda</div>
+      <div class="scan-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>SCAN DI SINI</div>
+      <div class="phone"><div class="screen"><div class="qr" id="qr"><div class="empty">QR muncul di sini</div></div><small>KRITIK &amp; SARAN</small></div></div>
       <div class="steps">
-        <div class="step"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></i>Scan QR</div>
+        <div class="step"><i>1</i>Scan QR</div>
         <span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
-        <div class="step"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></i>Tulis masukan<small>nama tidak wajib</small></div>
+        <div class="step"><i>2</i>Tulis masukan</div>
         <span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
-        <div class="step"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></i>Kirim</div>
+        <div class="step"><i>3</i>Kirim</div>
       </div>
     </div>
   </div>
