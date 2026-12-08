@@ -11,7 +11,7 @@
 :root{--brand:#10638F;--brand-strong:#0B4A6B;--fg:#14212B;--muted:#56656F;--line:#DCE4EA;--bg:#F4F7F9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.tools{max-width:760px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 140px;gap:10px}
+.tools{max-width:760px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr;gap:10px}
 .tools .full{grid-column:1/-1}
 .tools label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 .tools input,.tools select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:15px;background:#fff}
@@ -33,7 +33,7 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
 .poster h1{margin:0 0 2mm;font-family:Montserrat,sans-serif;font-weight:800;font-size:27pt;letter-spacing:.02em;color:var(--brand);line-height:1;white-space:nowrap}
 .poster .hi{font-weight:700;font-size:13pt;color:var(--fg);margin:0 0 4mm}
 .poster p{margin:0 0 3mm;font-size:10.5pt;line-height:1.45;color:#2E3D48}
-.poster .link{display:inline-block;margin-top:1mm;padding:1.6mm 3mm;border-radius:2mm;background:#EAF3F8;color:var(--brand-strong);font-weight:700;font-size:9.5pt;word-break:break-all}
+.poster .link{display:inline-block;margin-top:1mm;padding:1.6mm 3mm;border-radius:2mm;background:#EAF3F8;color:var(--brand-strong);font-weight:700;font-size:8.5pt;white-space:nowrap}
 .poster .thanks{margin-top:4mm;font-weight:700;color:var(--brand)}
 .poster .qrbox{text-align:center}
 .poster .qr{width:50mm;height:50mm;padding:3mm;border:1mm solid var(--brand);border-radius:4mm;background:#fff}
@@ -53,10 +53,9 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
 <body>
 <div class="tools">
   <div><label for="link">Link form</label><input id="link" type="url" autocomplete="off" spellcheck="false"></div>
-  <div><label for="pt">Perusahaan</label><select id="pt"></select></div>
   <div class="full row"><button type="button" id="buat" class="ghost">Perbarui QR</button><button type="button" id="cetak">Cetak poster</button></div>
   <div class="full msg" id="msg"></div>
-  <div class="full hint">Cetak di kertas A5 lanskap (atau A4 dengan "Fit to page"). Scan dulu dari HP sebelum ditempel. Pilihan perusahaan ikut tersimpan di QR, jadi form langsung terisi.</div>
+  <div class="full hint">Cetak di kertas A5 lanskap (atau A4 dengan "Fit to page"). Scan dulu dari HP sebelum ditempel.</div>
 </div>
 
 <div class="wrap">
@@ -70,14 +69,14 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
     <div class="body">
       <div>
         <h1>KOTAK SARAN</h1>
-        <div class="hi" id="hi">Halo PNJ Super Team!</div>
-        <p>Apabila Bapak/Ibu memiliki saran atau ide yang membangun, silakan scan QR code atau buka link berikut untuk menyampaikan saran Bapak/Ibu.</p>
+        <div class="hi">Halo PNJ Super Team!</div>
+        <p>Apabila Bapak/Ibu memiliki kritik atau saran yang membangun untuk PT Prosperitas Nusatama Jaya, silakan scan QR code atau buka link berikut.</p>
         <span class="link" id="linkTeks"></span>
         <div class="thanks">Terima kasih :)</div>
       </div>
       <div class="qrbox"><div class="qr" id="qr"><div class="empty">QR muncul di sini</div></div><div class="scan">Scan di sini</div></div>
     </div>
-    <div class="anon">Boleh tanpa nama. Saran anonim tidak menyimpan identitas pengirim.</div>
+    <div class="anon">Boleh tanpa nama. Tanpa nama, identitas pengirim tidak disimpan.</div>
   </div>
 </div>
 
@@ -86,30 +85,20 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var PERUSAHAAN = ['YGI', 'KSP', 'YMP', 'PNJ', 'KAPP', 'SJP', 'SMP', 'YBP', 'SBP', 'KBP', 'SKP', 'TKSKP', 'GTP', 'GBP', 'SAP', 'SRP', 'STP', 'UKP', 'GOGO'];
   var BASE = location.origin + location.pathname.replace(/qr\.html$/, '');
   if (location.protocol === 'file:') BASE = 'https://itprosperitasnusatama-pnj.github.io/kotak-saran/';
   var sp = new URLSearchParams(location.search);
-
-  var opsiKosong = document.createElement('option'); opsiKosong.value = ''; opsiKosong.textContent = '(tanpa)'; $('pt').appendChild(opsiKosong);
-  PERUSAHAAN.forEach(function (p) { var o = document.createElement('option'); o.value = p; o.textContent = p; $('pt').appendChild(o); });
-  $('pt').value = PERUSAHAAN.indexOf((sp.get('pt') || 'PNJ').toUpperCase()) >= 0 ? (sp.get('pt') || 'PNJ').toUpperCase() : '';
   $('link').value = sp.get('link') || BASE;
 
   function linkAkhir() {
     var s = String($('link').value || '').trim();
-    var u;
-    try { u = new URL(s); } catch (e) { return null; }
-    if (!/^https?:$/.test(u.protocol)) return null;
-    if ($('pt').value) u.searchParams.set('pt', $('pt').value); else u.searchParams.delete('pt');
-    return u.href;
+    try { var u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : null; } catch (e) { return null; }
   }
   function gambar() {
     $('msg').textContent = '';
     var link = linkAkhir();
     if (!link) { $('msg').textContent = 'Link form tidak valid. Contoh: https://itprosperitasnusatama-pnj.github.io/kotak-saran/'; return false; }
     $('linkTeks').textContent = link.replace(/^https?:\/\//, '');
-    $('hi').textContent = $('pt').value ? 'Halo ' + $('pt').value + ' Super Team!' : 'Halo Super Team!';
     try {
       var qr = qrcode(0, 'M');
       qr.addData(link); qr.make();
@@ -118,7 +107,6 @@ button.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
     } catch (e) { $('msg').textContent = 'QR gagal dibuat: ' + e.message; return false; }
   }
   $('buat').addEventListener('click', gambar);
-  $('pt').addEventListener('change', gambar);
   $('link').addEventListener('keydown', function (e) { if (e.key === 'Enter') gambar(); });
   $('cetak').addEventListener('click', function () { if (gambar()) window.print(); });
   gambar();
