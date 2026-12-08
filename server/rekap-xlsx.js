@@ -1,11 +1,12 @@
 /**
  * Pembuat file Excel (.xlsx) rekap Kotak Saran, tanpa paket npm.
- * Tampilan: logo, judul, ringkasan angka, header biru, baris belang, warna status, filter, baris beku,
+ * Tampilan: logo, judul, ringkasan angka, header biru, baris belang, filter, baris beku,
  * plus sheet "Per Bulan". File .xlsx = arsip ZIP berisi XML (Office Open XML).
  *
  *   const { buatXlsx } = require('./rekap-xlsx');
  *   const buf = buatXlsx(baris, { logoPng: Buffer, diperbarui: '08/12/2026 15:30', zonaWaktu: 'Asia/Jakarta' });
- *   baris = [{ kode, waktu (ISO), anonim, nama, saran, status, tanggapan, waktuTanggapan (ISO|''), perangkat }]
+ *   baris = [{ kode, waktu (ISO), anonim, nama, saran, perangkat }]  (terbaru dulu)
+ *   Kolom: Kode, Tanggal, Jam, Nama, Kritik & Saran, Perangkat
  */
 'use strict';
 const zlib = require('node:zlib');
@@ -137,53 +138,49 @@ function bagian(iso, tz) {
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 // ---------- sheet 1: rekap ----------
+const KOL_REKAP = [['Kode', 13], ['Tanggal', 12], ['Jam', 8], ['Nama', 24], ['Kritik & Saran', 70], ['Perangkat', 34]];
 function sheetRekap(baris, o) {
-  const KOL = [['No', 5], ['Kode', 13], ['Tanggal', 12], ['Jam', 7], ['Nama', 22], ['Kritik & Saran', 58], ['Status', 18], ['Tanggapan', 40], ['Waktu Tanggapan', 17], ['Perangkat', 20]];
+  const KOL = KOL_REKAP;
   const n = KOL.length, akhir = kolom(n - 1);
   const rows = [];
-  const total = baris.length;
-  const hitung = (f) => baris.filter(f).length;
-  const proses = hitung((b) => b.status === 'Ditinjau' || b.status === 'Ditindaklanjuti');
-  // baris 1-2: judul (logo di A1)
+  const kini = bagian(new Date().toISOString(), o.zonaWaktu);
+  const tglIni = `${kini.year}-${kini.month}-${kini.day}`, blnIni = `${kini.year}-${kini.month}`;
+  const info = baris.map((b) => bagian(b.waktu, o.zonaWaktu));
+  const hitung = (f) => info.filter((t) => t && f(t)).length;
   rows.push(`<row r="1" ht="30" customHeight="1">${sel(0, 1, 'REKAP KRITIK & SARAN', G.judul)}</row>`);
   rows.push(`<row r="2" ht="16" customHeight="1">${sel(0, 2, `PT Prosperitas Nusatama Jaya  •  Kotak Saran  •  Diperbarui ${o.diperbarui}`, G.subjudul)}</row>`);
   rows.push('<row r="3" ht="8" customHeight="1"/>');
-  // baris 4-5: ringkasan
-  // ringkasan: pita kartu dari kolom A sampai J (kolom awal, kolom akhir, label, nilai)
-  const kpi = [[0, 2, 'TOTAL MASUKAN', total], [3, 4, 'BARU', hitung((b) => b.status === 'Baru')], [5, 5, 'DIPROSES', proses],
-    [6, 6, 'SELESAI', hitung((b) => b.status === 'Selesai')], [7, 7, 'ANONIM', hitung((b) => b.anonim)], [8, 9, 'TIDAK DILANJUTKAN', hitung((b) => b.status === 'Tidak Dilanjutkan')]];
+  // ringkasan: pita kartu (kolom awal, kolom akhir, label, nilai)
+  const kpi = [[0, 1, 'TOTAL MASUKAN', baris.length], [2, 3, 'HARI INI', hitung((t) => `${t.year}-${t.month}-${t.day}` === tglIni)],
+    [4, 4, 'BULAN INI', hitung((t) => `${t.year}-${t.month}` === blnIni)], [5, 5, 'ANONIM', baris.filter((b) => b.anonim).length]];
   const pita = (r, isi, gaya) => kpi.map(([a, z, l, v]) => { let x = sel(a, r, isi === 'label' ? l : v, gaya); for (let c = a + 1; c <= z; c++) x += sel(c, r, '', gaya); return x; }).join('');
   rows.push(`<row r="4" ht="18" customHeight="1">${pita(4, 'label', G.kpiLabel)}</row>`);
   rows.push(`<row r="5" ht="32" customHeight="1">${pita(5, 'nilai', G.kpiNilai)}</row>`);
   rows.push('<row r="6" ht="10" customHeight="1"/>');
-  // baris 7: header
   rows.push(`<row r="7" ht="24" customHeight="1">${KOL.map(([h], i) => sel(i, 7, h, G.header)).join('')}</row>`);
   // data (terbaru di atas)
   baris.forEach((b, i) => {
-    const r = 8 + i, belang = i % 2 === 1;
-    const t = bagian(b.waktu, o.zonaWaktu), tt = b.waktuTanggapan ? bagian(b.waktuTanggapan, o.zonaWaktu) : null;
-    const st = STATUS.includes(b.status) ? b.status : 'Baru';
-    const panjang = String(b.saran || '').length + (String(b.saran || '').match(/\n/g) || []).length * 60;
-    const tinggi = Math.min(409, Math.max(20, Math.ceil(panjang / 62) * 13.5 + 6, Math.ceil(String(b.tanggapan || '').length / 42) * 13.5 + 6));
+    const r = 8 + i, belang = i % 2 === 1, t = info[i];
+    const saran = String(b.saran || '');
+    const barisSaran = saran.split('\n').reduce((jml, l) => jml + Math.max(1, Math.ceil(l.length / 78)), 0);
+    const barisAlat = Math.max(1, Math.ceil(String(b.perangkat || '').length / 36));
+    const tinggi = Math.min(409, Math.max(20, Math.max(barisSaran, barisAlat) * 13.5 + 6));
+    const tg = belang ? G.tengahB : G.tengah, tk = belang ? G.teksB : G.teks, an = belang ? G.anonB : G.anon;
     rows.push(`<row r="${r}" ht="${tinggi}" customHeight="1">` + [
-      sel(0, r, i + 1, belang ? G.tengahB : G.tengah),
-      sel(1, r, b.kode, belang ? G.tengahB : G.tengah),
-      sel(2, r, t ? `${t.day}/${t.month}/${t.year}` : '', belang ? G.tengahB : G.tengah),
-      sel(3, r, t ? `${t.hour}:${t.minute}` : '', belang ? G.tengahB : G.tengah),
-      b.anonim ? sel(4, r, 'Anonim', belang ? G.anonB : G.anon) : sel(4, r, b.nama, belang ? G.teksB : G.teks),
-      sel(5, r, b.saran, belang ? G.teksB : G.teks),
-      sel(6, r, st, G.statusAwal + STATUS.indexOf(st)),
-      sel(7, r, b.tanggapan || '', belang ? G.teksB : G.teks),
-      sel(8, r, tt ? `${tt.day}/${tt.month}/${tt.year} ${tt.hour}:${tt.minute}` : '', belang ? G.tengahB : G.tengah),
-      b.perangkat ? sel(9, r, b.perangkat, belang ? G.teksB : G.teks) : sel(9, r, '', belang ? G.anonB : G.anon)
+      sel(0, r, b.kode, tg),
+      sel(1, r, t ? `${t.day}/${t.month}/${t.year}` : '', tg),
+      sel(2, r, t ? `${t.hour}:${t.minute}` : '', tg),
+      b.anonim ? sel(3, r, 'Anonim', an) : sel(3, r, b.nama, tk),
+      sel(4, r, saran, tk),
+      b.perangkat ? sel(5, r, b.perangkat, tk) : sel(5, r, 'Tidak diketahui', an)
     ].join('') + '</row>');
   });
   const barisAkhir = Math.max(8, 7 + baris.length);
   if (!baris.length) rows.push(`<row r="8" ht="22" customHeight="1">${sel(0, 8, 'Belum ada kritik & saran masuk.', G.catatan)}</row>`);
-  rows.push(`<row r="${barisAkhir + 2}">${sel(0, barisAkhir + 2, 'File ini dibuat otomatis oleh server Kotak Saran. Perubahan langsung di file ini akan tertimpa; ubah Status/Tanggapan lewat halaman admin.', G.catatan)}</row>`);
+  rows.push(`<row r="${barisAkhir + 2}">${sel(0, barisAkhir + 2, 'File ini dibuat otomatis oleh server Kotak Saran dan diperbarui setiap ada masukan baru. Perubahan langsung di file ini akan tertimpa.', G.catatan)}</row>`);
 
-  const merges = ['A1:J1', 'A2:J2', ...kpi.filter(([a, z]) => z > a).flatMap(([a, z]) => [`${kolom(a)}4:${kolom(z)}4`, `${kolom(a)}5:${kolom(z)}5`])];
-  if (!baris.length) merges.push('A8:J8');
+  const merges = [`A1:${akhir}1`, `A2:${akhir}2`, ...kpi.filter(([a, z]) => z > a).flatMap(([a, z]) => [`${kolom(a)}4:${kolom(z)}4`, `${kolom(a)}5:${kolom(z)}5`])];
+  if (!baris.length) merges.push(`A8:${akhir}8`);
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><tabColor rgb="${BIRU}"/><pageSetUpPr fitToPage="1"/></sheetPr>
@@ -211,14 +208,13 @@ function sheetBulan(baris, o) {
     grup.get(k).push(b);
   }
   const kunci = [...grup.keys()].sort().reverse();
-  const KOL = [['Bulan', 20], ['Total', 10], ['Bernama', 11], ['Anonim', 11], ['Baru', 10], ['Diproses', 11], ['Selesai', 10], ['Tidak Dilanjutkan', 17]];
+  const KOL = [['Bulan', 22], ['Total', 12], ['Bernama', 12], ['Anonim', 12]];
   const rows = [];
   rows.push(`<row r="1" ht="30" customHeight="1">${sel(0, 1, 'KRITIK & SARAN PER BULAN', G.judul)}</row>`);
   rows.push(`<row r="2" ht="16" customHeight="1">${sel(0, 2, `PT Prosperitas Nusatama Jaya  •  Diperbarui ${o.diperbarui}`, G.subjudul)}</row>`);
   rows.push('<row r="3" ht="10" customHeight="1"/>');
   rows.push(`<row r="4" ht="24" customHeight="1">${KOL.map(([h], i) => sel(i, 4, h, G.header)).join('')}</row>`);
-  const jumlah = (l) => [l.length, l.filter((b) => !b.anonim).length, l.filter((b) => b.anonim).length, l.filter((b) => b.status === 'Baru').length,
-    l.filter((b) => b.status === 'Ditinjau' || b.status === 'Ditindaklanjuti').length, l.filter((b) => b.status === 'Selesai').length, l.filter((b) => b.status === 'Tidak Dilanjutkan').length];
+  const jumlah = (l) => [l.length, l.filter((b) => !b.anonim).length, l.filter((b) => b.anonim).length];
   kunci.forEach((k, i) => {
     const r = 5 + i, belang = i % 2 === 1, [y, m] = k.split('-');
     rows.push(`<row r="${r}" ht="20" customHeight="1">${sel(0, r, `${BULAN[Number(m) - 1]} ${y}`, belang ? G.bulanB : G.bulan)}${jumlah(grup.get(k)).map((v, j) => sel(j + 1, r, v, belang ? G.angkaB : G.angka)).join('')}</row>`);
@@ -228,12 +224,12 @@ function sheetBulan(baris, o) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><tabColor rgb="FF5C9CC4"/></sheetPr>
-<dimension ref="A1:H${rt}"/>
+<dimension ref="A1:D${rt}"/>
 <sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>
 <sheetFormatPr defaultRowHeight="15"/>
 <cols>${KOL.map(([, w], i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${rows.join('')}</sheetData>
-<mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A2:H2"/></mergeCells>
+<mergeCells count="2"><mergeCell ref="A1:D1"/><mergeCell ref="A2:D2"/></mergeCells>
 <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
 <pageSetup paperSize="9" orientation="portrait"/>
 </worksheet>`;
@@ -241,10 +237,12 @@ function sheetBulan(baris, o) {
 
 // ---------- logo (gambar di pojok kanan atas sheet rekap) ----------
 function drawingXml(lebarPx, tinggiPx) {
+  const kolAkhir = KOL_REKAP.length - 1, lebarKol = Math.round(KOL_REKAP[kolAkhir][1] * 7 + 5);
+  const geser = Math.max(0, lebarKol - lebarPx - 10);
   const emu = (px) => Math.round(px * 9525);
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<xdr:oneCellAnchor><xdr:from><xdr:col>9</xdr:col><xdr:colOff>${emu(96)}</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>${emu(4)}</xdr:rowOff></xdr:from>
+<xdr:oneCellAnchor><xdr:from><xdr:col>${kolAkhir}</xdr:col><xdr:colOff>${emu(geser)}</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>${emu(4)}</xdr:rowOff></xdr:from>
 <xdr:ext cx="${emu(lebarPx)}" cy="${emu(tinggiPx)}"/>
 <xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo PNJ" descr="Logo Prosperitas Nusatama Jaya"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
 <xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
@@ -283,7 +281,7 @@ ${o.logoPng ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="appli
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <bookViews><workbookView activeTab="0"/></bookViews>
 <sheets><sheet name="Rekap Kritik &amp; Saran" sheetId="1" r:id="rId1"/><sheet name="Per Bulan" sheetId="2" r:id="rId2"/></sheets>
-${baris.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Rekap Kritik &amp; Saran'!$A$7:$J$${7 + baris.length}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'Rekap Kritik &amp; Saran'!$7:$7</definedName></definedNames>` : ''}
+${baris.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Rekap Kritik &amp; Saran'!$A$7:$${kolom(KOL_REKAP.length - 1)}$${7 + baris.length}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'Rekap Kritik &amp; Saran'!$7:$7</definedName></definedNames>` : ''}
 </workbook>`]);
   files.push(['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">

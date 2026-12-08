@@ -1,5 +1,5 @@
 // Kotak Saran PNJ (versi sederhana): Nama (opsional) + Kritik & Saran.
-// Nama kosong = anonim: nama dan perangkat tidak dikirim/disimpan.
+// Nama kosong = anonim. Perangkat (HP yang dipakai scan QR) selalu dicatat.
 // Penyimpanan: config.js -> apiUrl (server PNJ) atau scriptUrl (Google Apps Script -> Google Sheet).
 // config.js -> wajibScan: form hanya terbuka setelah scan QR poster (izin dari server, hilang saat refresh).
 (function () {
@@ -57,11 +57,24 @@
     $('btnIcon').style.display = on ? 'none' : ''; $('btnSpin').hidden = !on;
   }
 
+  // Model HP Android (Chrome/Edge/Samsung Internet menyembunyikannya di User-Agent, tapi memberikannya lewat userAgentData)
+  let modelHp = '';
+  try {
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['model']).then((v) => { modelHp = String(v.model || '').trim(); }).catch(() => {});
+    }
+  } catch { /* abaikan */ }
   function infoPerangkat() {
     const ua = navigator.userAgent || '';
-    let os = 'Tidak diketahui', browser = 'Browser lain';
-    if (/iPhone|iPad/.test(ua)) os = 'iOS';
-    else if (/Android/.test(ua)) os = 'Android ' + ((ua.match(/Android ([\d.]+)/) || [])[1] || '');
+    let os = 'Tidak diketahui', browser = 'Browser lain', alat = modelHp;
+    if (/iPhone/.test(ua)) { alat = 'iPhone'; os = 'iOS ' + ((ua.match(/OS (\d+)_/) || [])[1] || ''); }
+    else if (/iPad/.test(ua)) { alat = 'iPad'; os = 'iPadOS'; }
+    else if (/Android/.test(ua)) {
+      os = 'Android ' + ((ua.match(/Android ([\d.]+)/) || [])[1] || '');
+      // UA lama: "Android 11; Pixel 5)" atau "Android 13; SM-A546E Build/...)". UA baru hanya "K".
+      const m = ua.match(/Android [\d.]+(?:;[^;)]*)*?; ([^;)]+?)(?: Build[^;)]*)?\)/);
+      if (!alat && m && m[1].trim() !== 'K') alat = m[1].trim();
+    }
     else if (/Windows NT/.test(ua)) os = 'Windows';
     else if (/Mac OS X/.test(ua)) os = 'macOS';
     else if (/Linux/.test(ua)) os = 'Linux';
@@ -70,7 +83,7 @@
     else if (/CriOS|Chrome\//.test(ua)) browser = 'Chrome';
     else if (/FxiOS|Firefox\//.test(ua)) browser = 'Firefox';
     else if (/Safari\//.test(ua)) browser = 'Safari';
-    return { perangkat: `${os.trim()} · ${browser}`, ua: ua.slice(0, 400) };
+    return { perangkat: [alat, os.trim(), browser].filter(Boolean).join(' · '), ua: ua.slice(0, 400) };
   }
 
   async function kirim(data) {
@@ -109,7 +122,7 @@
     // perusahaan tetap dikirim agar cocok dengan Apps Script/server versi lama
     const data = { perusahaan: 'PNJ', nama, saran, situs: $('situs').value };
     if (IZIN) data.izin = IZIN;
-    if (nama) data.perangkat = infoPerangkat();
+    data.perangkat = infoPerangkat();
     sending = true;
     sibuk(true);
     try {

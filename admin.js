@@ -110,7 +110,7 @@
     const s = el('select');
     STATUS.forEach((v) => { const o = el('option', '', v); o.value = v; s.appendChild(o); });
     s.value = d.status; s.setAttribute('aria-label', 'Status ' + d.kode);
-    const t = el('textarea'); t.value = d.tanggapan; t.maxLength = 2000; t.placeholder = 'Tanggapan / tindak lanjut (masuk ke rekap Excel)'; t.setAttribute('aria-label', 'Tanggapan ' + d.kode);
+    const t = el('textarea'); t.value = d.tanggapan; t.maxLength = 2000; t.placeholder = 'Catatan tindak lanjut (hanya di halaman admin)'; t.setAttribute('aria-label', 'Tanggapan ' + d.kode);
     const b = el('button', 'btn small', 'Simpan'); b.type = 'button';
     const info = el('div', 'hint'); info.style.gridColumn = '1/-1';
     if (d.waktuTanggapan) info.textContent = 'Terakhir diubah ' + fmtWaktu(d.waktuTanggapan);

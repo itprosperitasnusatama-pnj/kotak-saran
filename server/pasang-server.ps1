@@ -6,6 +6,10 @@
 .PARAMETER Folder
   Folder data (database, rekap Excel, log). Default D:\DataKotakSaran, atau C:\DataKotakSaran bila drive D tidak ada.
 
+.PARAMETER FileExcel
+  Lokasi file rekap Excel. Default D:\IT-PNJ\Rekap-Kotak-Saran.xlsx (bila folder D:\IT-PNJ ada),
+  selain itu <Folder>\Rekap-Kotak-Saran.xlsx.
+
 .PARAMETER SalinanHR
   Opsional. File salinan rekap Excel untuk HR, mis. "D:\HR PNJ\Kotak Saran\Rekap-Kotak-Saran.xlsx".
 
@@ -30,6 +34,7 @@
 [CmdletBinding()]
 param(
     [string]$Folder,
+    [string]$FileExcel,
     [string]$SalinanHR,
     [ValidatePattern('^[A-Za-z0-9]{8,64}$')][string]$KodeQr,
     [switch]$TanpaScan,
@@ -66,6 +71,8 @@ if (-not (Test-Path -LiteralPath $skrip)) { Write-Host "Tidak menemukan $skrip" 
 # ---------- konfigurasi ----------
 if (-not (Test-Path -LiteralPath $config)) {
     if (-not $Folder) { $Folder = if (Test-Path 'D:\') { 'D:\DataKotakSaran' } else { 'C:\DataKotakSaran' } }
+    if (-not $FileExcel) { $FileExcel = if (Test-Path 'D:\IT-PNJ') { 'D:\IT-PNJ\Rekap-Kotak-Saran.xlsx' } else { Join-Path $Folder 'Rekap-Kotak-Saran.xlsx' } }
+    if ($FileExcel -notmatch '\.xlsx$') { Write-Host 'FileExcel harus berakhiran .xlsx' -ForegroundColor Red; exit 2 }
     $bytes = New-Object byte[] 24
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     $token = [Convert]::ToBase64String($bytes) -replace '[+/=]', 'x'
@@ -80,7 +87,7 @@ if (-not (Test-Path -LiteralPath $config)) {
         port               = $Port
         allowedOrigins     = @('https://itprosperitasnusatama-pnj.github.io')
         dataDir            = $Folder
-        rekapExcel         = (Join-Path $Folder 'Rekap-Kotak-Saran.xlsx')
+        rekapExcel         = $FileExcel
         salinanExcel       = @($(if ($SalinanHR) { $SalinanHR }))
         logo               = './logo-mark.png'
         adminToken         = $token
@@ -100,6 +107,12 @@ if (-not (Test-Path -LiteralPath $config)) {
     Write-Host "Memakai konfigurasi yang sudah ada: $config" -ForegroundColor Cyan
     $ada = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
     $Port = [int]$ada.port
+    if ($FileExcel) {
+        if ($FileExcel -notmatch '\.xlsx$') { Write-Host 'FileExcel harus berakhiran .xlsx' -ForegroundColor Red; exit 2 }
+        $ada | Add-Member -NotePropertyName rekapExcel -NotePropertyValue $FileExcel -Force
+        [IO.File]::WriteAllText($config, ($ada | ConvertTo-Json -Depth 3), (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "rekapExcel diperbarui di config.json: $FileExcel" -ForegroundColor Green
+    }
     if ($KodeQr -or $TanpaScan) {
         $baru = if ($TanpaScan) { '' } else { $KodeQr }
         $ada | Add-Member -NotePropertyName kodeQr -NotePropertyValue $baru -Force

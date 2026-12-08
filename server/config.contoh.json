@@ -3,7 +3,7 @@
   "port": 8091,
   "allowedOrigins": ["https://itprosperitasnusatama-pnj.github.io"],
   "dataDir": "D:\\IT-PNJ\\kotak-saran\\Data",
-  "rekapExcel": "D:\\IT-PNJ\\kotak-saran\\Data\\Rekap-Kotak-Saran.xlsx",
+  "rekapExcel": "D:\\IT-PNJ\\Rekap-Kotak-Saran.xlsx",
   "salinanExcel": ["D:\\HR PNJ\\Kotak Saran\\Rekap-Kotak-Saran.xlsx"],
   "logo": "./logo-mark.png",
   "adminToken": "GANTI-DENGAN-TEKS-ACAK-MINIMAL-16-KARAKTER",

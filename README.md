@@ -50,9 +50,10 @@ Server menyimpan kritik & saran di SQLite dan membuat **rekap Excel berwarna** (
 
 ## Data di server
 - `Data\kotak-saran.db` (SQLite) dan `Data\logs\`
-- `Data\Rekap-Kotak-Saran.xlsx` (+ salinan HR): sheet **Rekap Kritik & Saran** (logo, ringkasan, warna status, filter) dan **Per Bulan**.
-  File ditulis ulang oleh server, jadi ubah Status/Tanggapan lewat `admin.html`, bukan di Excel. Bila file sedang dibuka, server mencoba lagi tiap 30 detik.
-- Masukan anonim tidak menyimpan IP maupun perangkat.
+- `D:\IT-PNJ\Rekap-Kotak-Saran.xlsx` (+ salinan HR bila diatur): sheet **Rekap Kritik & Saran** (logo, ringkasan, filter;
+  kolom Kode, Tanggal, Jam, Nama, Kritik & Saran, Perangkat) dan **Per Bulan**.
+  File ditulis ulang oleh server setiap ada masukan baru. Bila file sedang dibuka, server mencoba lagi tiap 30 detik.
+- Perangkat (HP yang dipakai scan) selalu dicatat. Masukan anonim tidak menyimpan IP.
 
 ## API
 `GET /q/<kodeQr>` · `GET /api/health` · `POST /api/saran` `{izin, nama?, saran}` · admin (header `X-Admin-Token`):

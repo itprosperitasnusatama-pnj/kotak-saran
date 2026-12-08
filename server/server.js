@@ -61,7 +61,7 @@ const DEFAULTS = {
   rateLimitPerMenit: 30,          // semua permintaan API per IP per menit
   kirimPerJam: 10,                // kiriman saran per IP per jam
   trustCloudflare: true,          // pakai header CF-Connecting-IP untuk IP asli
-  simpanIpNonAnonim: true,        // saran bernama: simpan IP & perangkat. Saran anonim: TIDAK PERNAH disimpan.
+  simpanIpNonAnonim: true,        // saran bernama: simpan IP & User-Agent. Saran anonim: tidak. Perangkat selalu dicatat.
   formUrl: 'https://itprosperitasnusatama-pnj.github.io/kotak-saran/',
   kodeQr: '',                     // kode rahasia di QR poster (min. 8 huruf/angka). Kosong = form terbuka tanpa scan
   izinMenit: 30,                  // lama izin setelah scan QR
@@ -173,9 +173,29 @@ function validasi(b) {
   else if (String(b.saran).trim().length > 3000) errors.saran = 'Kritik & saran terlalu panjang (maks. 3000 karakter)';
   return Object.keys(errors).length ? { errors } : { data: d };
 }
-function infoPerangkat(p) {
+// Perangkat dari User-Agent (cadangan bila halaman tidak mengirim info perangkat)
+function perangkatDariUa(ua) {
+  ua = String(ua || '');
+  if (!ua) return '';
+  let alat = '', os = '', browser = 'Browser lain';
+  const andro = /Android ([\d.]+)(?:;[^;)]*)*?; ([^;)]+?)(?: Build[^;)]*)?\)/.exec(ua);
+  if (/iPhone/.test(ua)) { alat = 'iPhone'; os = 'iOS ' + ((/OS (\d+)_/.exec(ua) || [])[1] || ''); }
+  else if (/iPad/.test(ua)) { alat = 'iPad'; os = 'iPadOS'; }
+  else if (/Android/.test(ua)) { os = 'Android ' + ((/Android ([\d.]+)/.exec(ua) || [])[1] || ''); if (andro && andro[2] && andro[2] !== 'K') alat = andro[2].trim(); }
+  else if (/Windows NT/.test(ua)) os = 'Windows';
+  else if (/Mac OS X/.test(ua)) os = 'macOS';
+  else if (/Linux/.test(ua)) os = 'Linux';
+  if (/EdgA?\//.test(ua)) browser = 'Edge';
+  else if (/SamsungBrowser/.test(ua)) browser = 'Samsung Internet';
+  else if (/CriOS|Chrome\//.test(ua)) browser = 'Chrome';
+  else if (/FxiOS|Firefox\//.test(ua)) browser = 'Firefox';
+  else if (/Safari\//.test(ua)) browser = 'Safari';
+  return [alat, os.trim(), browser].filter(Boolean).join(' · ');
+}
+function infoPerangkat(p, uaScan, uaKirim) {
   p = p && typeof p === 'object' ? p : {};
-  return { perangkat: satuBaris(p.perangkat, 150) || 'Tidak diketahui', ua: satuBaris(p.ua, 400) };
+  const ua = satuBaris(p.ua || uaScan || uaKirim, 400);
+  return { perangkat: satuBaris(p.perangkat, 150) || perangkatDariUa(uaScan || uaKirim) || 'Tidak diketahui', ua };
 }
 
 // ---------- simpan ----------
@@ -191,10 +211,10 @@ function kodeBaru() {
 function simpanSaran(d, dev, ip) {
   const now = new Date();
   const kode = kodeBaru();
-  // Saran anonim: nama, IP dan perangkat tidak disimpan sama sekali.
+  // Perangkat (dari HP yang dipakai scan QR) selalu dicatat. IP & User-Agent hanya untuk saran bernama.
   const simpanJejak = !d.anonim && cfg.simpanIpNonAnonim;
   q.insert.run(kode, now.toISOString(), d.anonim ? 1 : 0, PERUSAHAAN, d.nama || null, null, null, d.saran, null,
-    simpanJejak ? dev.perangkat : null, simpanJejak ? dev.ua : null, simpanJejak ? ip : null);
+    dev.perangkat, simpanJejak ? dev.ua : null, simpanJejak ? ip : null);
   log('INFO', 'Saran baru', { kode, anonim: d.anonim, ...(simpanJejak ? { ip } : {}) });
   return { kode, waktu: now.toISOString() };
 }
@@ -291,11 +311,11 @@ function kodeQrCocok(k) {
   const a = Buffer.from(String(k)), b = Buffer.from(cfg.kodeQr);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-function buatIzin() {
+function buatIzin(ua) {
   if (izin.size >= MAKS_IZIN) { const now = Date.now(); for (const [k, v] of izin) if (v.exp < now) izin.delete(k); }
   if (izin.size >= MAKS_IZIN) izin.delete(izin.keys().next().value);
   const t = crypto.randomBytes(24).toString('base64url');
-  izin.set(t, { exp: Date.now() + cfg.izinMenit * 60000, sisa: cfg.kirimPerIzin });
+  izin.set(t, { exp: Date.now() + cfg.izinMenit * 60000, sisa: cfg.kirimPerIzin, ua: String(ua || '').slice(0, 400) });
   return t;
 }
 function cekIzin(t) {
@@ -380,7 +400,7 @@ const server = http.createServer(async (req, res) => {
       const cocok = kodeQrCocok(mq[1]);
       if (!cocok) log('WARN', 'Kode QR salah', { ip });
       else log('DEBUG', 'Scan QR', { ip });
-      res.writeHead(302, { Location: cocok ? `/#t=${buatIzin()}` : '/', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      res.writeHead(302, { Location: cocok ? `/#t=${buatIzin(req.headers['user-agent'])}` : '/', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
       return res.end();
     }
 
@@ -403,7 +423,7 @@ const server = http.createServer(async (req, res) => {
       if (body.situs) { log('WARN', 'Kiriman bot ditolak (honeypot)'); return send(res, 200, { ok: true, data: { kode: 'KS-000000', waktu: new Date().toISOString() } }); }
       const v = validasi(body);
       if (v.errors) return send(res, 422, { ok: false, pesan: 'Periksa kembali isian form', kesalahan: v.errors });
-      const hasil = simpanSaran(v.data, infoPerangkat(body.perangkat), ip);
+      const hasil = simpanSaran(v.data, infoPerangkat(body.perangkat, iz.v && iz.v.ua, req.headers['user-agent']), ip);
       if (iz.v) iz.v.sisa -= 1;
       tulisRekap();
       return send(res, 200, { ok: true, data: hasil });
