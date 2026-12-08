@@ -22,11 +22,28 @@
     el.querySelector('.error-text').textContent = msg || '';
   }
 
-  $('saran').addEventListener('input', () => {
+  function aturHitung() {
+    const n = $('saran').value.trim().length;
     $('hitung').textContent = `${$('saran').value.length}/3000`;
-    if ($('saran').value.trim().length >= 5) setErr('saran', '');
+    $('hitung').classList.toggle('ok', n >= 10);
+    if (n >= 10) setErr('saran', '');
+  }
+  function aturAnonim() {
+    const named = !!$('nama').value.trim();
+    $('anon').classList.toggle('named', named);
+    $('anonText').innerHTML = named ? 'Masukan dikirim <b>dengan nama</b>. Kosongkan bila ingin anonim.' : 'Tanpa nama, masukan dikirim <b>anonim</b>.';
+  }
+  $('saran').addEventListener('input', aturHitung);
+  $('nama').addEventListener('input', () => { setErr('nama', ''); aturAnonim(); });
+  // Textarea tumbuh mengikuti isi (lebih nyaman di HP)
+  $('saran').addEventListener('input', () => {
+    const t = $('saran'); t.style.height = 'auto'; t.style.height = Math.min(Math.max(t.scrollHeight + 3, 168), 480) + 'px';
   });
-  $('nama').addEventListener('input', () => setErr('nama', ''));
+  function sibuk(on) {
+    const b = $('submitBtn'); b.disabled = on;
+    $('btnText').textContent = on ? 'Mengirim…' : 'Kirim Masukan';
+    $('btnIcon').style.display = on ? 'none' : ''; $('btnSpin').hidden = !on;
+  }
 
   function infoPerangkat() {
     const ua = navigator.userAgent || '';
@@ -81,29 +98,31 @@
     const data = { perusahaan: 'PNJ', nama, saran, situs: $('situs').value };
     if (nama) data.perangkat = infoPerangkat();
     sending = true;
-    const btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Mengirim…';
+    sibuk(true);
     try {
       const body = await kirim(data);
       if (!body.ok) {
         if (body.kesalahan) { if (body.kesalahan.nama) setErr('nama', body.kesalahan.nama); if (body.kesalahan.saran) setErr('saran', body.kesalahan.saran); }
         note('err', body.pesan || 'Gagal mengirim. Coba lagi.');
+        $('formNote').scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
       $('formPane').hidden = true; $('donePane').hidden = false;
       window.scrollTo({ top: 0 });
     } catch (err) {
       note('err', err.message);
+      $('formNote').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } finally {
-      sending = false; btn.disabled = false; btn.textContent = 'Kirim';
+      sending = false; sibuk(false);
     }
   });
 
   $('newBtn').addEventListener('click', () => {
-    $('form').reset(); $('hitung').textContent = '0/3000'; note('', '');
+    $('form').reset(); $('saran').style.height = ''; aturHitung(); aturAnonim(); note('', '');
     $('donePane').hidden = true; $('formPane').hidden = false; window.scrollTo({ top: 0 });
   });
 
   // Bersihkan parameter lama (?pt=) dari poster versi sebelumnya
   if (location.search) history.replaceState(null, '', location.pathname);
-  if (!API && !SCRIPT) note('', 'Mode coba: alamat penyimpanan belum diatur, saran belum bisa dikirim.');
+  if (!API && !SCRIPT) note('info', 'Mode coba: alamat penyimpanan belum diatur, saran belum bisa dikirim.');
 })();

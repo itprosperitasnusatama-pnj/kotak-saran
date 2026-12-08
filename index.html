@@ -3,65 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0B4A6B">
+<meta name="format-detection" content="telephone=no">
 <title>Kritik &amp; Saran · PT Prosperitas Nusatama Jaya</title>
 <meta name="description" content="Sampaikan kritik dan saran untuk PT Prosperitas Nusatama Jaya.">
 <link rel="icon" type="image/png" href="logo-mark.png">
 <link rel="apple-touch-icon" href="logo-full.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Mobile-first: hero biru dengan lengkung (seperti poster), kartu putih menumpuk di atasnya, tombol besar mudah dijangkau jempol. */
+:root{
+  --brand:#10638F; --brand-strong:#0B4A6B; --brand-ink:#2B5D85; --brand-soft:#EEF5F9;
+  --fg:#14212C; --muted:#5B6B76; --line:#D7E2E9; --surface:#FFFFFF; --bg:#F4F8FB;
+  --ok:#17744A; --ok-soft:#E3F4EA; --err:#B3261E; --err-soft:#FCEBE9;
+  --font-display:"Montserrat","Segoe UI",system-ui,sans-serif;
+  --font-ui:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column}
+
+/* ---------- hero ---------- */
+.hero{position:relative;color:#fff;padding:calc(var(--safe-t) + 18px) 20px 92px;overflow:hidden;
+  background:linear-gradient(160deg,var(--brand-strong) 0%,var(--brand) 55%,#2A7FAE 100%)}
+.hero::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;right:-210px;top:-150px;background:rgba(255,255,255,.07)}
+.hero::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;left:-120px;bottom:-40px;background:rgba(255,255,255,.05)}
+.hero .curve{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:56px;display:block}
+.brand{position:relative;z-index:1;display:flex;align-items:center;gap:10px}
+.brand img{width:26px;height:auto}
+.brand b{display:block;font-family:var(--font-display);font-weight:700;font-size:14px;letter-spacing:.08em;line-height:1}
+.brand span{display:block;font-family:var(--font-display);font-weight:700;font-size:7.5px;letter-spacing:.36em;opacity:.85;margin-top:3px}
+.hero-text{position:relative;z-index:1;margin-top:26px;max-width:520px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;letter-spacing:.04em}
+.pill svg{width:14px;height:14px}
+.hero h1{font-family:var(--font-display);font-weight:800;font-size:clamp(30px,9vw,40px);line-height:1.05;margin:14px 0 10px;letter-spacing:-.01em}
+.hero p{margin:0;font-size:15.5px;line-height:1.55;color:rgba(255,255,255,.88)}
+
+/* ---------- kartu ---------- */
+main{position:relative;z-index:2;flex:1;width:100%;max-width:560px;margin:-64px auto 0;padding:0 14px calc(var(--safe-b) + 24px)}
+.card{background:var(--surface);border-radius:22px;padding:22px 18px 20px;box-shadow:0 20px 44px -22px rgba(11,74,107,.45),0 2px 6px rgba(11,74,107,.06)}
+@media (min-width:480px){.card{padding:28px 26px 24px}}
+
+.field{margin-bottom:18px}
+label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;margin-bottom:8px}
+.opt{font-weight:500;font-size:13px;color:var(--muted)}
+.req{color:var(--err)}
+.input-wrap{position:relative}
+.input-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#8A9AA5;pointer-events:none}
+input[type=text],textarea{display:block;width:100%;border:1.5px solid var(--line);border-radius:14px;background:#FBFDFE;color:var(--fg);
+  font:inherit;font-size:16px;-webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s,background .15s}
+input[type=text]{min-height:52px;padding:12px 14px 12px 44px}
+textarea{min-height:168px;padding:14px;resize:vertical;line-height:1.55}
+input::placeholder,textarea::placeholder{color:#97A6B0}
+input:focus,textarea:focus{outline:none;border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px rgba(16,99,143,.14)}
+.invalid input,.invalid textarea{border-color:var(--err);box-shadow:0 0 0 4px rgba(179,38,30,.10)}
+.error-text{font-size:13px;color:var(--err);margin-top:6px;font-weight:500}
+.error-text:empty{display:none}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:7px;font-size:12.5px;color:var(--muted)}
+.meta .count{font-variant-numeric:tabular-nums}
+.meta .count.ok{color:var(--ok);font-weight:600}
+
+.anon{display:flex;gap:10px;align-items:flex-start;background:var(--brand-soft);border-radius:14px;padding:11px 13px;font-size:13.5px;color:var(--brand-ink);margin:-6px 0 18px;transition:background .2s,color .2s}
+.anon svg{width:18px;height:18px;flex:none;margin-top:1px}
+.anon.named{background:#F3F5F7;color:var(--muted)}
+
+.btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:16px;
+  background:linear-gradient(135deg,var(--brand) 0%,var(--brand-strong) 100%);color:#fff;font:inherit;font-size:16.5px;font-weight:700;letter-spacing:.01em;cursor:pointer;
+  box-shadow:0 10px 22px -10px rgba(11,74,107,.7);transition:transform .08s,filter .15s}
+.btn:active{transform:scale(.985)}
+.btn:focus-visible{outline:3px solid rgba(16,99,143,.35);outline-offset:3px}
+.btn:disabled{filter:saturate(.6) brightness(1.08);cursor:wait}
+.btn svg{width:20px;height:20px}
+.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--line);box-shadow:none}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.note{border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:16px;background:var(--err-soft);color:var(--err);font-weight:500}
+.note.info{background:#FFF6E0;color:#87570A}
+
+.trust{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--muted)}
+.trust span{display:inline-flex;align-items:center;gap:6px}
+.trust svg{width:15px;height:15px;color:var(--brand)}
+
+/* ---------- selesai ---------- */
+.done{text-align:center;padding:12px 4px 4px}
+.seal{width:92px;height:92px;margin:8px auto 22px;border-radius:50%;display:grid;place-items:center;background:var(--ok-soft);position:relative}
+.seal::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px dashed #BFE3CF}
+.seal svg{width:46px;height:46px;color:var(--ok)}
+.done h2{font-family:var(--font-display);font-weight:800;font-size:26px;margin:0 0 8px}
+.done p{margin:0 auto 22px;max-width:380px;color:var(--muted);font-size:15px}
+@media (prefers-reduced-motion:no-preference){
+  .done:not([hidden]) .seal{animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+  .done:not([hidden]) h2,.done:not([hidden]) p,.done:not([hidden]) .btn{animation:up .45s .12s ease-out both}
+  .card{animation:up .45s ease-out both}
+  @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+  @keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+}
+
+footer{text-align:center;font-size:12.5px;color:var(--muted);padding:0 16px calc(var(--safe-b) + 18px)}
+footer img{width:14px;height:auto;vertical-align:-3px;margin-right:6px;opacity:.8}
+
+/* HP kecil (mis. iPhone SE): hero lebih ringkas supaya form cepat terlihat */
+@media (max-height:700px) and (max-width:480px){
+  .hero{padding-bottom:84px}
+  .hero-text{margin-top:18px}
+  .hero h1{font-size:30px;margin:10px 0 6px}
+  .hero p{font-size:14px}
+  .pill{display:none}
+  textarea{min-height:140px}
+}
+/* layar lebar: isi di tengah */
+@media (min-width:760px){
+  .hero{padding:32px 20px 110px;text-align:center}
+  .brand{justify-content:center}
+  .hero-text{margin:30px auto 0}
+  main{margin-top:-80px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-<header class="bar">
-  <div class="inner">
-    <img class="logo" src="logo-mark.png" alt="Logo Prosperitas Nusatama Jaya" width="34" height="43">
-    <div class="wordmark"><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div>
-    <div class="chip-status"><i></i>Kotak Saran PNJ</div>
+<header class="hero">
+  <div class="brand">
+    <img src="logo-mark-white.png" alt="" width="26" height="33">
+    <div><b>PROSPERITAS</b><span>NUSATAMA JAYA</span></div>
   </div>
+  <div class="hero-text">
+    <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Kotak Saran</span>
+    <h1>Kritik &amp; Saran</h1>
+    <p>Terima kasih telah berkunjung ke PT Prosperitas Nusatama Jaya. Masukan Anda membantu kami menjadi lebih baik.</p>
+  </div>
+  <svg class="curve" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V30C90 62 210 0 400 24V56Z" fill="#F4F8FB"/></svg>
 </header>
 
-<main class="inner">
-  <section class="sheet">
-    <div class="sheet-card">
-      <div id="formPane">
-        <div class="eyebrow">Kotak Saran PNJ</div>
-        <h1>Kritik &amp; Saran</h1>
-        <p class="lede">Terima kasih telah berkunjung ke PT Prosperitas Nusatama Jaya. Sampaikan kritik dan saran Anda agar kami terus lebih baik. Boleh tanpa nama.</p>
-        <div id="formNote" class="note" hidden></div>
-
-        <form id="form" novalidate>
-          <div class="field" data-field="nama">
-            <label for="nama">Nama <span class="opt">(opsional)</span></label>
-            <input type="text" id="nama" maxlength="100" autocomplete="name" placeholder="Kosongkan bila ingin anonim">
-            <div class="error-text"></div>
+<main>
+  <div class="card">
+    <section id="formPane">
+      <div id="formNote" class="note" role="alert" hidden></div>
+      <form id="form" novalidate>
+        <div class="field" data-field="nama">
+          <label for="nama">Nama <span class="opt">Opsional</span></label>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+            <input type="text" id="nama" maxlength="100" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Nama Anda">
           </div>
+          <div class="error-text"></div>
+        </div>
+        <div class="anon" id="anon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <span id="anonText">Tanpa nama, masukan dikirim <b>anonim</b>.</span>
+        </div>
 
-          <div class="field" data-field="saran">
-            <label for="saran">Kritik &amp; Saran <span class="req">*</span> <span class="opt count" id="hitung">0/3000</span></label>
-            <textarea id="saran" maxlength="3000" required placeholder="Tulis kritik atau saran Anda di sini."></textarea>
-            <div class="error-text"></div>
-          </div>
+        <div class="field" data-field="saran">
+          <label for="saran">Kritik &amp; Saran <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="saran" maxlength="3000" required placeholder="Ceritakan pengalaman, kritik, atau saran Anda…"></textarea>
+          <div class="meta"><span>Minimal 10 karakter</span><span class="count" id="hitung">0/3000</span></div>
+          <div class="error-text"></div>
+        </div>
 
-          <!-- jebakan bot: manusia tidak melihat kolom ini -->
-          <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="situs">Situs</label><input type="text" id="situs" tabindex="-1" autocomplete="off"></div>
+        <!-- jebakan bot: manusia tidak melihat kolom ini -->
+        <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label for="situs">Situs</label><input type="text" id="situs" tabindex="-1" autocomplete="off"></div>
 
-          <button type="submit" class="btn submit" id="submitBtn">Kirim</button>
-        </form>
-        <p class="help">Butuh bantuan? Hubungi Help Desk IT.</p>
+        <button type="submit" class="btn" id="submitBtn"><span id="btnText">Kirim Masukan</span>
+          <svg id="btnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg><span class="spin" id="btnSpin" hidden></span></button>
+      </form>
+      <div class="trust">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Boleh anonim</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Kurang dari 1 menit</span>
       </div>
+    </section>
 
-      <div id="donePane" class="done" hidden>
-        <div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-        <h1>Terima Kasih!</h1>
-        <p class="lede">Kritik dan saran Anda sudah kami terima dan akan ditinjau oleh manajemen PT Prosperitas Nusatama Jaya.</p>
-        <button type="button" class="btn submit" id="newBtn">Kirim Lagi</button>
-      </div>
-    </div>
-  </section>
+    <section id="donePane" class="done" hidden aria-live="polite">
+      <div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Terima Kasih!</h2>
+      <p>Masukan Anda sudah kami terima dan akan ditinjau oleh manajemen PT Prosperitas Nusatama Jaya.</p>
+      <button type="button" class="btn ghost" id="newBtn">Kirim Masukan Lain</button>
+    </section>
+  </div>
 </main>
 
-<footer>PT Prosperitas Nusatama Jaya · Help Desk IT</footer>
+<footer><img src="logo-mark.png" alt="" width="14" height="18">PT Prosperitas Nusatama Jaya</footer>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
