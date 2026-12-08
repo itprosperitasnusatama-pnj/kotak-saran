@@ -1,6 +1,7 @@
 // Kotak Saran PNJ (versi sederhana): Nama (opsional) + Kritik & Saran.
 // Nama kosong = anonim: nama dan perangkat tidak dikirim/disimpan.
 // Penyimpanan: config.js -> apiUrl (server PNJ) atau scriptUrl (Google Apps Script -> Google Sheet).
+// config.js -> wajibScan: form hanya terbuka setelah scan QR poster (izin dari server, hilang saat refresh).
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -8,7 +9,18 @@
   const API = String(cfg.apiUrl || '').replace(/\/+$/, '');
   const SCRIPT = String(cfg.scriptUrl || '').trim();
   const TIMEOUT = Number(cfg.timeoutMs) || 45000;
+  const WAJIB_SCAN = !!cfg.wajibScan;
   let sending = false;
+
+  // Izin dari scan QR: server mengarahkan /q/<kode> ke /#t=<izin>. Izin hanya disimpan di variabel ini
+  // (bukan localStorage/sessionStorage) dan langsung dihapus dari alamat, jadi refresh = wajib scan ulang.
+  const IZIN = (/(?:^#|&)t=([A-Za-z0-9_-]{16,64})(?:&|$)/.exec(location.hash) || [])[1] || '';
+  if (location.search || location.hash) history.replaceState(null, '', location.pathname);
+  function mintaScan(pesan) {
+    if (pesan) $('scanText').textContent = pesan;
+    $('formPane').hidden = true; $('donePane').hidden = true; $('scanPane').hidden = false;
+    window.scrollTo({ top: 0 });
+  }
 
   function note(kind, text) {
     const el = $('formNote');
@@ -96,12 +108,14 @@
 
     // perusahaan tetap dikirim agar cocok dengan Apps Script/server versi lama
     const data = { perusahaan: 'PNJ', nama, saran, situs: $('situs').value };
+    if (IZIN) data.izin = IZIN;
     if (nama) data.perangkat = infoPerangkat();
     sending = true;
     sibuk(true);
     try {
       const body = await kirim(data);
       if (!body.ok) {
+        if (body.kode === 'SCAN_ULANG') { mintaScan(body.pesan); return; }
         if (body.kesalahan) { if (body.kesalahan.nama) setErr('nama', body.kesalahan.nama); if (body.kesalahan.saran) setErr('saran', body.kesalahan.saran); }
         note('err', body.pesan || 'Gagal mengirim. Coba lagi.');
         $('formNote').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -122,7 +136,6 @@
     $('donePane').hidden = true; $('formPane').hidden = false; window.scrollTo({ top: 0 });
   });
 
-  // Bersihkan parameter lama (?pt=) dari poster versi sebelumnya
-  if (location.search) history.replaceState(null, '', location.pathname);
+  if (WAJIB_SCAN && !IZIN) { mintaScan(); return; }
   if (!API && !SCRIPT) note('info', 'Mode coba: alamat penyimpanan belum diatur, saran belum bisa dikirim.');
 })();

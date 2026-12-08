@@ -9,6 +9,14 @@
 .PARAMETER SalinanHR
   Opsional. File salinan rekap Excel untuk HR, mis. "D:\HR PNJ\Kotak Saran\Rekap-Kotak-Saran.xlsx".
 
+.PARAMETER KodeQr
+  Kode rahasia di QR poster (8-64 huruf/angka). Form hanya bisa diisi lewat
+  https://<domain>/q/<KodeQr>. Kosong saat pertama pasang = dibuat acak (lihat output).
+  Bila config.json sudah ada, kode di dalamnya diganti dengan nilai ini.
+
+.PARAMETER TanpaScan
+  Matikan kewajiban scan QR (form bisa dibuka langsung).
+
 .PARAMETER Port
   Port lokal server (default 8091). Cloudflare Tunnel diarahkan ke http://localhost:<Port>.
 
@@ -23,6 +31,8 @@
 param(
     [string]$Folder,
     [string]$SalinanHR,
+    [ValidatePattern('^[A-Za-z0-9]{8,64}$')][string]$KodeQr,
+    [switch]$TanpaScan,
     [ValidateRange(1, 65535)][int]$Port = 8091,
     [string]$NamaTugas = 'Server Kotak Saran',
     [switch]$Hapus
@@ -59,6 +69,12 @@ if (-not (Test-Path -LiteralPath $config)) {
     $bytes = New-Object byte[] 24
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     $token = [Convert]::ToBase64String($bytes) -replace '[+/=]', 'x'
+    if (-not $KodeQr -and -not $TanpaScan) {
+        $huruf = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+        $acak = New-Object byte[] 12
+        [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($acak)
+        $KodeQr = -join ($acak | ForEach-Object { $huruf[$_ % $huruf.Length] })
+    }
     $isi = [ordered]@{
         host               = '127.0.0.1'
         port               = $Port
@@ -73,13 +89,23 @@ if (-not (Test-Path -LiteralPath $config)) {
         trustCloudflare    = $true
         simpanIpNonAnonim  = $true
         formUrl            = 'https://itprosperitasnusatama-pnj.github.io/kotak-saran/'
+        kodeQr             = $(if ($TanpaScan) { '' } else { $KodeQr })
+        izinMenit          = 30
+        kirimPerIzin       = 3
     }
     [IO.File]::WriteAllText($config, ($isi | ConvertTo-Json -Depth 3), (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "Konfigurasi dibuat: $config" -ForegroundColor Green
     Write-Host "Token admin (untuk masuk halaman admin.html, SIMPAN baik-baik): $token" -ForegroundColor Yellow
 } else {
     Write-Host "Memakai konfigurasi yang sudah ada: $config" -ForegroundColor Cyan
-    $Port = [int]((Get-Content -LiteralPath $config -Raw | ConvertFrom-Json).port)
+    $ada = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
+    $Port = [int]$ada.port
+    if ($KodeQr -or $TanpaScan) {
+        $baru = if ($TanpaScan) { '' } else { $KodeQr }
+        $ada | Add-Member -NotePropertyName kodeQr -NotePropertyValue $baru -Force
+        [IO.File]::WriteAllText($config, ($ada | ConvertTo-Json -Depth 3), (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "kodeQr diperbarui di config.json." -ForegroundColor Green
+    }
 }
 & icacls.exe $config /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' | Out-Null
 
@@ -104,6 +130,8 @@ if ($ok) {
     Write-Host "Server berjalan di http://localhost:$Port (saran tersimpan: $($r.jumlahSaran))." -ForegroundColor Green
     $cfgNow = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
     Write-Host "Rekap Excel: $($cfgNow.rekapExcel)" -ForegroundColor Green
+    if ($cfgNow.kodeQr) { Write-Host "Wajib scan QR: ya. Isi QR poster = https://kotak-saran.prosperitasnusatama.com/q/$($cfgNow.kodeQr)" -ForegroundColor Yellow }
+    else { Write-Host 'Wajib scan QR: TIDAK (kodeQr kosong).' -ForegroundColor Yellow }
     if ($cfgNow.salinanExcel) { Write-Host "Salinan    : $($cfgNow.salinanExcel -join ', ')" -ForegroundColor Green }
     Write-Host "Langkah berikutnya: arahkan Cloudflare Tunnel ke http://localhost:$Port" -ForegroundColor Green
 } else {

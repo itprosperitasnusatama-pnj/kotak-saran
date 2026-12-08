@@ -30,14 +30,23 @@ Server menyimpan kritik & saran di SQLite dan membuat **rekap Excel berwarna** (
 1. **Server (SERVER PNJ):** pasang Node.js LTS 22.13+ bila belum. Salin folder `server/` ke `D:\IT-PNJ\kotak-saran\server`, lalu PowerShell (Administrator):
    ```
    cd D:\IT-PNJ\kotak-saran\server
-   powershell -ExecutionPolicy Bypass -File .\pasang-server.ps1 -Folder D:\IT-PNJ\kotak-saran\Data -Port 8091 -SalinanHR "D:\HR PNJ\Kotak Saran\Rekap-Kotak-Saran.xlsx"
+   powershell -ExecutionPolicy Bypass -File .\pasang-server.ps1 -Folder D:\IT-PNJ\kotak-saran\Data -Port 8091 -SalinanHR "D:\HR PNJ\Kotak Saran\Rekap-Kotak-Saran.xlsx" -KodeQr <KODE_POSTER>
    ```
    Catat **token admin** yang muncul. `-SalinanHR` boleh dihapus bila HR tidak perlu salinan.
+   `-KodeQr` = kode yang tercetak di QR poster (tanpa `-KodeQr` dibuat acak dan ditampilkan).
 2. **Cloudflare Tunnel:** Cloudflare Zero Trust > Networks > Tunnels > tunnel `form-materai` > Public Hostname > Add:
    subdomain `kotak-saran`, domain `prosperitasnusatama.com`, service `HTTP` `localhost:8091`. Tidak perlu tunnel baru.
 3. Cek: https://kotak-saran.prosperitasnusatama.com/api/health harus menjawab `"ok":true`.
-4. Isi `config.js` -> `apiUrl: 'https://kotak-saran.prosperitasnusatama.com/api'` (dipakai lebih dulu dari scriptUrl), push.
+4. Isi `config.js` -> `apiUrl: 'https://kotak-saran.prosperitasnusatama.com/api'`, `wajibScan: true`, `scriptUrl: ''`, push.
+   Lalu di Apps Script: Deploy > Manage deployments > Archive, supaya tidak ada jalan masuk lain selain server.
 5. Admin: buka `…/kotak-saran/admin.html`, masuk dengan token, isi Status + Tanggapan, tombol **Unduh Excel**.
+
+## Wajib scan QR
+- QR poster berisi `https://kotak-saran.prosperitasnusatama.com/q/<kodeQr>`. Server memberi **izin** acak (berlaku `izinMenit` = 30 menit,
+  maks. `kirimPerIzin` = 3 kiriman) lalu mengarahkan ke `/#t=<izin>`. Halaman langsung menghapus izin dari alamat dan menyimpannya di memori saja.
+- Refresh, buka ulang tab, buka alamat domain/GitHub langsung, atau kirim tanpa izin = layar "Scan QR Code Dulu".
+- Ganti kode (mis. poster bocor): jalankan lagi `pasang-server.ps1 -KodeQr <kode baru>`, cetak poster baru dari `qr.html?link=…/q/<kode baru>`.
+- Batasan: foto QR tetap bisa dipakai siapa saja yang memegangnya, sama seperti scan langsung.
 
 ## Data di server
 - `Data\kotak-saran.db` (SQLite) dan `Data\logs\`
@@ -46,5 +55,5 @@ Server menyimpan kritik & saran di SQLite dan membuat **rekap Excel berwarna** (
 - Masukan anonim tidak menyimpan IP maupun perangkat.
 
 ## API
-`GET /api/health` · `POST /api/saran` `{nama?, saran}` · admin (header `X-Admin-Token`):
+`GET /q/<kodeQr>` · `GET /api/health` · `POST /api/saran` `{izin, nama?, saran}` · admin (header `X-Admin-Token`):
 `GET /api/admin/saran` · `POST /api/admin/saran/<kode>` `{status, tanggapan}` · `GET /api/admin/saran.xlsx`

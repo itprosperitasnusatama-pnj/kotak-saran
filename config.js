@@ -4,6 +4,7 @@
 window.SARAN_CONFIG = {
   apiUrl: '',            // nanti: 'https://kotak-saran.prosperitasnusatama.com/api'
   scriptUrl: 'https://script.google.com/macros/s/AKfycbzxBC6DIs9H3o_wADFriiP74gIx_iZxBnrF9S5vLh5g_WYDSpDnneB3hIHYRONqPedEnw/exec',
+  wajibScan: false,      // true = form hanya bisa diisi setelah scan QR poster (butuh apiUrl + kodeQr di server)
   timeoutMs: 45000,
   maksFotoMb: 3
 };

@@ -8,8 +8,11 @@
  *   - log harian        (dataDir\logs\server-YYYY-MM-DD.log)
  *
  * API:
+ *   GET  /q/<kodeQr>                         alamat di QR poster: beri izin isi form (sementara), lalu ke /#t=<izin>
  *   GET  /api/health                         cek hidup
- *   POST /api/saran                          { nama?, saran, perangkat? }  -> { kode }   (nama kosong = anonim)
+ *   POST /api/saran                          { izin, nama?, saran, perangkat? }  -> { kode }   (nama kosong = anonim)
+ *                                            izin wajib bila kodeQr diisi: hanya didapat dengan scan QR,
+ *                                            hilang saat halaman di-refresh (disimpan di memori halaman saja)
  *   GET  /api/admin/saran                    daftar semua saran           (header X-Admin-Token)
  *   POST /api/admin/saran/<kode>             { status, tanggapan }         (header X-Admin-Token)
  *   GET  /api/admin/saran.xlsx               unduh rekap Excel             (header X-Admin-Token)
@@ -60,6 +63,9 @@ const DEFAULTS = {
   trustCloudflare: true,          // pakai header CF-Connecting-IP untuk IP asli
   simpanIpNonAnonim: true,        // saran bernama: simpan IP & perangkat. Saran anonim: TIDAK PERNAH disimpan.
   formUrl: 'https://itprosperitasnusatama-pnj.github.io/kotak-saran/',
+  kodeQr: '',                     // kode rahasia di QR poster (min. 8 huruf/angka). Kosong = form terbuka tanpa scan
+  izinMenit: 30,                  // lama izin setelah scan QR
+  kirimPerIzin: 3,                // kiriman maksimal per satu kali scan
   zonaWaktu: 'Asia/Jakarta'
 };
 
@@ -86,6 +92,10 @@ function loadConfig() {
   if (c.adminToken && String(c.adminToken).length < 16) fatal('adminToken minimal 16 karakter');
   if (!Number.isInteger(c.kirimPerJam) || c.kirimPerJam < 1) fatal('kirimPerJam harus angka bulat minimal 1');
   try { new URL(c.formUrl); } catch { fatal('formUrl tidak valid'); }
+  c.kodeQr = String(c.kodeQr || '').trim();
+  if (c.kodeQr && !/^[A-Za-z0-9]{8,64}$/.test(c.kodeQr)) fatal('kodeQr harus 8-64 huruf/angka (tanpa spasi atau simbol)');
+  if (!Number.isInteger(c.izinMenit) || c.izinMenit < 1 || c.izinMenit > 720) fatal('izinMenit harus angka bulat 1-720');
+  if (!Number.isInteger(c.kirimPerIzin) || c.kirimPerIzin < 1 || c.kirimPerIzin > 50) fatal('kirimPerIzin harus angka bulat 1-50');
   if (!c.formUrl.endsWith('/')) c.formUrl += '/';
   return c;
 }
@@ -270,6 +280,34 @@ async function halaman(pathname, res) {
   res.end(item.body);
 }
 
+// ---------- izin scan QR ----------
+// Izin hanya dibuat oleh /q/<kodeQr>, berlaku izinMenit dan kirimPerIzin kiriman. Disimpan di memori server
+// (server restart = semua orang scan ulang). Di halaman, izin hanya disimpan di variabel JavaScript,
+// jadi refresh / buka ulang halaman = izin hilang = wajib scan QR lagi.
+const izin = new Map();
+const MAKS_IZIN = 50000;
+function kodeQrCocok(k) {
+  if (!cfg.kodeQr) return false;
+  const a = Buffer.from(String(k)), b = Buffer.from(cfg.kodeQr);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function buatIzin() {
+  if (izin.size >= MAKS_IZIN) { const now = Date.now(); for (const [k, v] of izin) if (v.exp < now) izin.delete(k); }
+  if (izin.size >= MAKS_IZIN) izin.delete(izin.keys().next().value);
+  const t = crypto.randomBytes(24).toString('base64url');
+  izin.set(t, { exp: Date.now() + cfg.izinMenit * 60000, sisa: cfg.kirimPerIzin });
+  return t;
+}
+function cekIzin(t) {
+  if (!cfg.kodeQr) return { ok: true };
+  const v = typeof t === 'string' && t.length <= 64 ? izin.get(t) : undefined;
+  if (!v) return { ok: false, pesan: 'Silakan scan QR Code di Kotak Saran untuk mengisi form.' };
+  if (v.exp < Date.now()) { izin.delete(t); return { ok: false, pesan: 'Waktu pengisian habis. Silakan scan QR Code lagi.' }; }
+  if (v.sisa < 1) return { ok: false, pesan: 'Batas kiriman untuk satu kali scan sudah tercapai. Silakan scan QR Code lagi.' };
+  return { ok: true, v };
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of izin) if (v.exp < now) izin.delete(k); }, 300000).unref();
+
 // ---------- HTTP ----------
 const hits = new Map(), kiriman = new Map();
 function batas(map, ip, jendelaMs, maks) {
@@ -335,13 +373,24 @@ const server = http.createServer(async (req, res) => {
     if (!cors(req, res)) { log('WARN', 'Origin ditolak', { origin: req.headers.origin }); return send(res, 403, { ok: false, pesan: 'Asal permintaan tidak diizinkan.' }); }
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
 
+    // Alamat di QR poster: /q/<kodeQr> -> izin baru -> halaman form (izin di fragment #t=, tidak tercatat di log/server)
+    let mq;
+    if (req.method === 'GET' && (mq = /^\/q\/([^/]{1,80})\/?$/.exec(url.pathname))) {
+      if (batas(hits, ip, 60000, cfg.rateLimitPerMenit)) return send(res, 429, { ok: false, pesan: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.' });
+      const cocok = kodeQrCocok(mq[1]);
+      if (!cocok) log('WARN', 'Kode QR salah', { ip });
+      else log('DEBUG', 'Scan QR', { ip });
+      res.writeHead(302, { Location: cocok ? `/#t=${buatIzin()}` : '/', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      return res.end();
+    }
+
     // Halaman Kotak Saran lewat domain sendiri (isinya diambil dari GitHub Pages, jadi selalu versi terbaru)
     if (req.method === 'GET' && !url.pathname.startsWith('/api/')) return halaman(url.pathname, res);
 
     if (batas(hits, ip, 60000, cfg.rateLimitPerMenit)) return send(res, 429, { ok: false, pesan: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.' });
 
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      return send(res, 200, { ok: true, layanan: 'kotak-saran', waktu: new Date().toISOString(), jumlahSaran: q.jumlah.get().n });
+      return send(res, 200, { ok: true, layanan: 'kotak-saran', waktu: new Date().toISOString(), jumlahSaran: q.jumlah.get().n, wajibScan: !!cfg.kodeQr });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/saran') {
@@ -349,10 +398,13 @@ const server = http.createServer(async (req, res) => {
       let body;
       try { body = await bacaJson(req, BATAS_BODY); }
       catch (e) { return send(res, e.status === 413 ? 413 : 400, { ok: false, pesan: e.status === 413 ? 'Isian terlalu panjang.' : 'Data tidak valid.' }); }
+      const iz = cekIzin(body.izin);
+      if (!iz.ok) return send(res, 401, { ok: false, kode: 'SCAN_ULANG', pesan: iz.pesan });
       if (body.situs) { log('WARN', 'Kiriman bot ditolak (honeypot)'); return send(res, 200, { ok: true, data: { kode: 'KS-000000', waktu: new Date().toISOString() } }); }
       const v = validasi(body);
       if (v.errors) return send(res, 422, { ok: false, pesan: 'Periksa kembali isian form', kesalahan: v.errors });
       const hasil = simpanSaran(v.data, infoPerangkat(body.perangkat), ip);
+      if (iz.v) iz.v.sisa -= 1;
       tulisRekap();
       return send(res, 200, { ok: true, data: hasil });
     }
@@ -399,7 +451,7 @@ server.headersTimeout = 10000;
 server.on('error', (e) => fatal(e.code === 'EADDRINUSE' ? `Port ${cfg.port} sudah dipakai program lain. Ganti "port" di konfigurasi.` : e.message));
 server.listen(cfg.port, cfg.host, () => {
   log('INFO', 'Server Kotak Saran berjalan', { alamat: `http://${cfg.host}:${cfg.port}`, data: cfg.dataDir, rekap: cfg.rekapExcel, salinan: cfg.salinanExcel,
-    origins: cfg.allowedOrigins, admin: cfg.adminToken ? 'aktif' : 'MATI (adminToken kosong)' });
+    origins: cfg.allowedOrigins, admin: cfg.adminToken ? 'aktif' : 'MATI (adminToken kosong)', wajibScanQr: cfg.kodeQr ? `ya (izin ${cfg.izinMenit} menit)` : 'TIDAK (kodeQr kosong)' });
   if (!cfg.adminToken) log('WARN', 'adminToken kosong: halaman admin tidak bisa dipakai. Isi adminToken di config.json.');
   tulisRekap();
 });

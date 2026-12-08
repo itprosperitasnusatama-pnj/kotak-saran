@@ -12,5 +12,8 @@
   "trustCloudflare": true,
   "simpanIpNonAnonim": true,
   "formUrl": "https://itprosperitasnusatama-pnj.github.io/kotak-saran/",
-  "zonaWaktu": "Asia/Jakarta"
+  "zonaWaktu": "Asia/Jakarta",
+  "kodeQr": "GantiKodeRahasiaQr",
+  "izinMenit": 30,
+  "kirimPerIzin": 3
 }
