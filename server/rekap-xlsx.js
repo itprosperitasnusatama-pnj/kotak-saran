@@ -138,7 +138,7 @@ function bagian(iso, tz) {
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 // ---------- sheet 1: rekap ----------
-const KOL_REKAP = [['Kode', 13], ['Tanggal', 12], ['Jam', 8], ['Nama', 24], ['Kritik & Saran', 70], ['Perangkat', 34]];
+const KOL_REKAP = [['Kode', 13], ['Tanggal', 12], ['Jam', 8], ['Nama', 24], ['Kritik & Saran', 70], ['Perangkat', 42]];
 function sheetRekap(baris, o) {
   const KOL = KOL_REKAP;
   const n = KOL.length, akhir = kolom(n - 1);
@@ -163,7 +163,7 @@ function sheetRekap(baris, o) {
     const r = 8 + i, belang = i % 2 === 1, t = info[i];
     const saran = String(b.saran || '');
     const barisSaran = saran.split('\n').reduce((jml, l) => jml + Math.max(1, Math.ceil(l.length / 78)), 0);
-    const barisAlat = Math.max(1, Math.ceil(String(b.perangkat || '').length / 36));
+    const barisAlat = Math.max(1, Math.ceil(String(b.perangkat || '').length / 44));
     const tinggi = Math.min(409, Math.max(20, Math.max(barisSaran, barisAlat) * 13.5 + 6));
     const tg = belang ? G.tengahB : G.tengah, tk = belang ? G.teksB : G.teks, an = belang ? G.anonB : G.anon;
     rows.push(`<row r="${r}" ht="${tinggi}" customHeight="1">` + [

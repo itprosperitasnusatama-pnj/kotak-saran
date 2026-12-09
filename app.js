@@ -58,19 +58,42 @@
   }
 
   // Model HP Android (Chrome/Edge/Samsung Internet menyembunyikannya di User-Agent, tapi memberikannya lewat userAgentData)
-  let modelHp = '';
+  // Versi Android di User-Agent kini dibekukan ("Android 10"), versi asli ada di platformVersion.
+  let modelHp = '', versiAndroid = '';
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      navigator.userAgentData.getHighEntropyValues(['model']).then((v) => { modelHp = String(v.model || '').trim(); }).catch(() => {});
+      navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then((v) => {
+        modelHp = String(v.model || '').trim();
+        if (navigator.userAgentData.platform === 'Android' && v.platformVersion) versiAndroid = String(v.platformVersion).split('.')[0];
+      }).catch(() => {});
     }
   } catch { /* abaikan */ }
+
+  // Safari tidak memberi tahu tipe iPhone. Tebakan dari ukuran layar (CSS px, potret) + kepadatan piksel.
+  // Satu ukuran layar dipakai beberapa tipe, jadi hasilnya berupa kelompok, mis. "iPhone 12/13/14 (6,1 inci)".
+  const IPHONE = {
+    '320x568@2': 'iPhone SE (gen 1) / 5s', '375x667@2': 'iPhone SE (gen 2/3) / 6 / 7 / 8', '414x736@3': 'iPhone 6 / 7 / 8 Plus',
+    '375x812@3': 'iPhone X / XS / 11 Pro / 12 mini / 13 mini', '414x896@2': 'iPhone XR / 11', '414x896@3': 'iPhone XS Max / 11 Pro Max',
+    '390x844@3': 'iPhone 12 / 12 Pro / 13 / 13 Pro / 14 / 16e', '428x926@3': 'iPhone 12 Pro Max / 13 Pro Max / 14 Plus',
+    '393x852@3': 'iPhone 14 Pro / 15 / 15 Pro / 16', '430x932@3': 'iPhone 14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus',
+    '402x874@3': 'iPhone 16 Pro / 17 / 17 Pro', '440x956@3': 'iPhone 16 Pro Max / 17 Pro Max', '420x912@3': 'iPhone Air'
+  };
+  function tebakIphone() {
+    const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+    return IPHONE[`${w}x${h}@${Math.round(window.devicePixelRatio || 1)}`] || 'iPhone';
+  }
   function infoPerangkat() {
     const ua = navigator.userAgent || '';
     let os = 'Tidak diketahui', browser = 'Browser lain', alat = modelHp;
-    if (/iPhone/.test(ua)) { alat = 'iPhone'; os = 'iOS ' + ((ua.match(/OS (\d+)_/) || [])[1] || ''); }
+    if (/iPhone/.test(ua)) {
+      alat = tebakIphone();
+      // Sejak iOS 26 Safari selalu menulis "18" di User-Agent, jadi 18 berarti "18 atau lebih baru".
+      const v = Number((ua.match(/OS (\d+)_/) || [])[1] || 0);
+      os = v ? (v >= 18 ? 'iOS 18+' : 'iOS ' + v) : 'iOS';
+    }
     else if (/iPad/.test(ua)) { alat = 'iPad'; os = 'iPadOS'; }
     else if (/Android/.test(ua)) {
-      os = 'Android ' + ((ua.match(/Android ([\d.]+)/) || [])[1] || '');
+      os = 'Android ' + (versiAndroid || (ua.match(/Android ([\d.]+)/) || [])[1] || '');
       // UA lama: "Android 11; Pixel 5)" atau "Android 13; SM-A546E Build/...)". UA baru hanya "K".
       const m = ua.match(/Android [\d.]+(?:;[^;)]*)*?; ([^;)]+?)(?: Build[^;)]*)?\)/);
       if (!alat && m && m[1].trim() !== 'K') alat = m[1].trim();
